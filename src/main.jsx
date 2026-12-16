@@ -5,6 +5,17 @@ import NET from 'vanta/dist/vanta.net.min';
 import { createRoot } from 'react-dom/client';
 import './style.css';
 
+function formatAccountAge(days) {
+  const years = Math.floor(days / 365.25);
+  const months = Math.floor((days - years * 365.25) / 30.44);
+  const remainingDays = Math.max(0, Math.floor(days - years * 365.25 - months * 30.44));
+  const parts = [];
+  if (years) parts.push(`${years}y`);
+  if (months) parts.push(`${months}mo`);
+  if (!years && !months) parts.push(`${remainingDays}d`);
+  return parts.join(' ');
+}
+
 function App() {
   const vantaRef = useRef(null);
   const [handle, setHandle] = useState('');
@@ -77,11 +88,11 @@ function App() {
     </section>
     {report && <section className="report">
       <div className="report-head"><div><div className="eyebrow">ACCOUNT REPORT</div><h2>@{report.username}</h2></div><span className="status">{report.status || 'DATA PREVIEW'}</span></div>
-      <div className="last-location"><div><small>LAST POST LOCATION</small><strong>{report.last_post_location ? (report.last_post_location.name || report.last_post_location.label) : 'Location not shared on the latest post'}</strong></div>{report.last_post_location?.coordinates && <a href={`https://www.openstreetmap.org/?mlat=${encodeURIComponent(report.last_post_location.coordinates.lat)}&mlon=${encodeURIComponent(report.last_post_location.coordinates.lon)}#map=13/${encodeURIComponent(report.last_post_location.coordinates.lat)}/${encodeURIComponent(report.last_post_location.coordinates.lon)}`} target="_blank" rel="noreferrer">VIEW MAP ↗</a>}</div>
       {report.account && <div className="account-summary">
         {report.account.profile_image_url ? <img src={report.account.profile_image_url} alt={`${report.username} profile`} onError={e=>{e.currentTarget.style.display="none";}} /> : <div className="account-avatar-fallback">{(report.account.name || report.username || "X").slice(0,1).toUpperCase()}</div>}
         <div><strong>{report.account.name || report.username} {report.account.verified ? '✓' : ''}</strong><p>{report.account.description || 'No public bio provided.'}</p></div>
       </div>}
+      {report.account && <div className="profile-facts"><article><small>ACCOUNT AGE</small><strong>{report.account.age_days != null ? formatAccountAge(report.account.age_days) : 'Not publicly available'}</strong>{report.account.created_at && <span>Created {new Date(report.account.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })}</span>}</article><article><small>PROFILE LOCATION</small><strong>{report.account.location || 'Not publicly available'}</strong></article></div>}
       <div className="score-panel"><div><small>{report.score_type === "COMMUNITY_SENTIMENT" ? "COMMUNITY SENTIMENT SCORE" : "COMMUNITY SCORE"}</small><strong>{report.score ?? '—'}<sup>/100</sup></strong><p>{report.summary || 'Verified data will appear as data providers are connected.'}</p></div><div className="score-ring"><span>{report.score ?? '—'}</span></div></div>
       <div className="metrics">{(report.metrics || []).map(m=><article key={m.label}><small>{m.label}</small><b>{m.value}</b><span>{m.detail}</span></article>)}</div>
       {report.community_sentiment && <div className="evidence-section"><h3>Community sentiment</h3><p>Based on public replies retrieved from recent posts. Sentiment is estimated with a transparent keyword classifier, not human moderation.</p><div className="metrics"><article><small>POSITIVE</small><b>{report.community_sentiment.positive}</b></article><article><small>NEGATIVE</small><b>{report.community_sentiment.negative}</b></article><article><small>NEUTRAL</small><b>{report.community_sentiment.neutral}</b></article><article><small>UNIQUE RESPONDERS</small><b>{report.community_sentiment.unique_responders}</b></article></div><p className="disclaimer sentiment-note">Automated sentiment estimate · {report.community_sentiment.confidence} confidence · {report.community_sentiment.total} replies reviewed. Sarcasm and context may affect accuracy.</p><div className="reply-list">{report.community_sentiment.replies?.slice(0,5).map((reply,i)=><article className={`reply-card sentiment-${reply.sentiment}`} key={i}><div className="reply-main"><div className="reply-avatar">{reply.avatar_url && <img src={reply.avatar_url} alt={`@${reply.author} profile`} loading="lazy" referrerPolicy="no-referrer" onError={e=>{e.currentTarget.style.display="none";}} />}<span>{(reply.author || "?").slice(0,1).toUpperCase()}</span></div><div className="reply-content"><p className="reply-text">{reply.text}</p><div className="reply-meta"><span className="reply-author">@{reply.author}</span><span className={`sentiment-tag sentiment-tag-${reply.sentiment}`}>{reply.sentiment}</span><a href={reply.post_url} target="_blank" rel="noreferrer">View post ↗</a></div></div></div></article>)}</div></div>}
