@@ -58,7 +58,7 @@ async function analyzePublicUsername(username) {
         lastStatus = response.status || lastStatus;
         if (!response.ok) return null;
         const xml = await response.text();
-        if (!/<(?:rss|feed|channel)\\b/i.test(xml) || !/<(?:item|entry)\\b/i.test(xml)) return null;
+        if (!/<(?:rss|feed|channel)\b/i.test(xml) || !/<(?:item|entry)\b/i.test(xml)) return null;
         return { mirror, xml };
       } catch {
         return null;
@@ -71,20 +71,20 @@ async function analyzePublicUsername(username) {
   for (const feed of readableFeeds) {
     try {
       const { xml } = feed;
-      const channel = xml.match(/<channel\\b[^>]*>([\\s\\S]*?)<(?:item|entry)\\b/i)?.[1] || xml;
+      const channel = xml.match(/<channel\b[^>]*>([\s\S]*?)<(?:item|entry)\b/i)?.[1] || xml;
       const title = xmlTag(channel, "title") || username;
       const description = xmlTag(channel, "description") || xmlTag(channel, "subtitle");
-      const entries = [...xml.matchAll(/<(item|entry)\\b[^>]*>([\\s\\S]*?)<\\/\\1>/gi)].slice(0, 20);
+      const entries = [...xml.matchAll(/<(item|entry)\b[^>]*>([\s\S]*?)<\/\1>/gi)].slice(0, 20);
       const items = entries.map((match, itemIndex) => {
         const item = match[2];
-        const atomLink = item.match(/<link\\b[^>]*href=["']([^"']+)["'][^>]*\\/?\\s*>/i)?.[1] || "";
+        const atomLink = item.match(/<link\b[^>]*href=["']([^"']+)["'][^>]*\/?\s*>/i)?.[1] || "";
         const link = xmlTag(item, "link") || atomLink;
         const guid = xmlTag(item, "guid") || xmlTag(item, "id");
         const rawTitle = xmlTag(item, "title");
         const rawDescription = xmlTag(item, "description") || xmlTag(item, "content") || xmlTag(item, "summary");
         const postText = stripHtml(rawDescription || rawTitle || "");
         const postUrl = normalizePublicPostLink(link || guid, username);
-        const id = (postUrl.match(/status\\/(\\d+)/) || [])[1] || guid || link || String(itemIndex);
+        const id = (postUrl.match(/status\/(\d+)/) || [])[1] || guid || link || String(itemIndex);
         return {
           id,
           text: postText,
