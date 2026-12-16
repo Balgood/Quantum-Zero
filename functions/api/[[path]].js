@@ -413,7 +413,7 @@ function classifySentiment(value) {
 }
 
 function xmlTag(source, tag) {
-  const match = source.match(new RegExp(\`<(?:[\\w.-]+:)?\${tag}\\b[^>]*>([\\s\\S]*?)<\\/(?:[\\w.-]+:)?\${tag}\\s*>\`, "i"));
+  const match = source.match(new RegExp("<(?:[\\w.-]+:)?" + tag + "\\b[^>]*>([\\s\\S]*?)<\\/(?:[\\w.-]+:)?" + tag + "\\s*>", "i"));
   return match ? decodeXml(match[1].trim()) : "";
 }
 function decodeXml(value) {
