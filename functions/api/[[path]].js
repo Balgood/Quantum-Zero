@@ -2,7 +2,7 @@ export async function onRequest(context) {
     const { request, env } = context;
     const url = new URL(request.url);
     if (url.pathname === "/api/health") {
-      return json({ ok: true, service: "quantum-zero", provider: "x-oembed + optional-x-api", configured: Boolean(env.X_API_BEARER_TOKEN), free_mode: true });
+      return json({ ok: true, service: "quantum-zero", provider: "public-rss-no-key", configured: true, free_mode: true, requires_api_key: false });
     }
 
     if (url.pathname === "/api/analyze" && request.method === "GET") {
@@ -15,92 +15,142 @@ export async function onRequest(context) {
       if (!/^[A-Za-z0-9_]{1,15}$/.test(username)) {
         return json({ error: "Enter an X username or paste a public X post URL." }, 400);
       }
-      if (!env.X_API_BEARER_TOKEN) {
-        return json({
-          error: "Full profile analysis requires an X API plan. For the free option, paste a public X post URL instead.",
-          setup_required: false,
-          free_mode_available: true,
-          username
-        }, 402);
-      }
-
       try {
-        const profileResponse = await xRequest(
-          `https://api.x.com/2/users/by/username/${encodeURIComponent(username)}?user.fields=created_at,description,location,profile_image_url,public_metrics,verified`,
-          env.X_API_BEARER_TOKEN
-        );
-        if (!profileResponse.ok) return xError(profileResponse);
-        const profilePayload = await profileResponse.json();
-        const user = profilePayload.data;
-        if (!user) return json({ error: "X did not return a public user profile for that username." }, 404);
-
-        let posts = [];
-        let postsNotice = "";
-        const timelineUrl = new URL(`https://api.x.com/2/users/${encodeURIComponent(user.id)}/tweets`);
-        timelineUrl.searchParams.set("max_results", "10");
-        timelineUrl.searchParams.set("exclude", "retweets");
-        timelineUrl.searchParams.set("tweet.fields", "created_at,public_metrics,entities");
-        const timelineResponse = await xRequest(timelineUrl.toString(), env.X_API_BEARER_TOKEN);
-        if (timelineResponse.ok) {
-          const timelinePayload = await timelineResponse.json();
-          posts = Array.isArray(timelinePayload.data) ? timelinePayload.data : [];
-        } else {
-          postsNotice = timelineResponse.status === 402 || timelineResponse.status === 403
-            ? "X API credits or access do not permit reading recent posts. Paste a public post URL to use free preview mode."
-            : "Recent posts could not be retrieved from X.";
-        }
-
-        const metrics = user.public_metrics || {};
-        const createdAt = user.created_at ? new Date(user.created_at) : null;
-        const ageDays = createdAt && !Number.isNaN(createdAt.getTime()) ? Math.max(0, Math.floor((Date.now() - createdAt.getTime()) / 86400000)) : null;
-        const followers = Number(metrics.followers_count || 0);
-        const following = Number(metrics.following_count || 0);
-        const postCount = Number(metrics.tweet_count || 0);
-        const engagementValues = posts.map(post => {
-          const p = post.public_metrics || {};
-          return Number(p.like_count || 0) + Number(p.reply_count || 0) + Number(p.retweet_count || 0) + Number(p.quote_count || 0);
-        });
-        const averageEngagement = engagementValues.length ? engagementValues.reduce((a,b)=>a+b,0) / engagementValues.length : null;
-        const engagementRate = averageEngagement !== null && followers > 0 ? averageEngagement / followers * 100 : null;
-        const contracts = [];
-        const seen = new Set();
-        for (const post of posts) {
-          for (const address of ((post.text || "").match(/\b0x[a-fA-F0-9]{40}\b/g) || [])) {
-            if (seen.has(address.toLowerCase())) continue;
-            seen.add(address.toLowerCase());
-            contracts.push({ address, post_url: `https://x.com/${encodeURIComponent(user.username)}/status/${post.id}`, post_date: post.created_at || null, evidence_type: "public_post_mention", confidence: "mention_only" });
-          }
-        }
-        const score = Math.round(
-          Math.min(25, (ageDays || 0) / 365 * 25) +
-          Math.min(25, postCount / 2000 * 25) +
-          (engagementRate === null ? 0 : Math.min(25, Math.log10(1 + engagementRate) * 12)) +
-          Math.min(25, Math.log10(1 + followers) * 5)
-        );
-        const recentPosts = posts.slice(0,10).map(post => {
-          const p = post.public_metrics || {};
-          return { id: post.id, text: post.text || "", created_at: post.created_at || null, url: `https://x.com/${encodeURIComponent(user.username)}/status/${post.id}`, metrics: { likes:p.like_count||0, replies:p.reply_count||0, reposts:p.retweet_count||0, quotes:p.quote_count||0 } };
-        });
-        return json({
-          username: user.username, status: postsNotice ? "PARTIAL LIVE DATA" : "LIVE X DATA", score,
-          summary: "A preliminary signal score based on public account age, audience size, posting volume and recent engagement. It is not identity verification.",
-          account: { id:user.id, name:user.name, description:user.description||"", location:user.location||"", profile_image_url:user.profile_image_url||"", verified:Boolean(user.verified), created_at:user.created_at||null, age_days:ageDays, followers, following, posts_total:postCount, listed_count:metrics.listed_count||0 },
-          metrics: [
-            { label:"FOLLOWERS", value:compact(followers), detail:followers.toLocaleString("en-US")+" public followers" },
-            { label:"FOLLOWING", value:compact(following), detail:following.toLocaleString("en-US")+" accounts" },
-            { label:"ACCOUNT AGE", value:ageDays===null?"—":ageDays>=365?(ageDays/365).toFixed(1)+"y":ageDays+"d", detail:createdAt?"Since "+createdAt.toISOString().slice(0,10):"Creation date unavailable" },
-            { label:"AVG. ENGAGEMENT", value:averageEngagement===null?"—":compact(Math.round(averageEngagement)), detail:engagementRate===null?"No recent posts or follower baseline":engagementRate.toFixed(3)+"% of followers per recent post" }
-          ],
-          recent_posts:recentPosts, contract_mentions:contracts,
-          notices:[postsNotice,"Contract addresses are classified as public post mentions only. A mention does not prove deployment, ownership, endorsement or token launch."].filter(Boolean),
-          disclaimer:"Preliminary public-data signal score, not a fraud verdict or identity guarantee. Historical username changes are not provided by this endpoint."
-        });
+        const report = await analyzePublicUsername(username);
+        return json(report);
       } catch (error) {
-        return json({ error: error?.message || "Unexpected X API request failure." }, 502);
+        return json({ error: error?.message || "Could not retrieve public X profile data. Please try again later." }, 502);
       }
     }
     return json({ error: "API route not found." }, 404);
 }
+
+
+async function analyzePublicUsername(username) {
+  // Public Nitter-compatible RSS mirrors. No X API key or paid credits are used.
+  // These community mirrors can change availability or impose their own limits.
+  const mirrors = [
+    "https://teapawt.org",
+    "https://nitter.cf",
+    "https://nitter.gq",
+    "https://nitter.netbub.com",
+    "https://ruf.st"
+  ];
+  let lastStatus = 0;
+
+  for (const mirror of mirrors) {
+    try {
+      const response = await fetch(`${mirror}/${encodeURIComponent(username)}/rss`, {
+        headers: {
+          "Accept": "application/rss+xml, application/xml, text/xml;q=0.9, */*;q=0.8",
+          "User-Agent": "Mozilla/5.0 (compatible; QuantumZero/1.0; +https://quantum-zero.pages.dev)"
+        },
+        signal: AbortSignal.timeout(8500)
+      });
+      lastStatus = response.status;
+      if (!response.ok) continue;
+      const xml = await response.text();
+      if (!/<(?:rss|feed|channel)\b/i.test(xml) || !/<item\b/i.test(xml)) continue;
+
+      const channel = xml.match(/<channel\b[^>]*>([\s\S]*?)<item\b/i)?.[1] || xml;
+      const title = xmlTag(channel, "title") || username;
+      const description = xmlTag(channel, "description");
+      const items = [...xml.matchAll(/<item\b[^>]*>([\s\S]*?)<\/item>/gi)].slice(0, 20).map(match => {
+        const item = match[1];
+        const link = xmlTag(item, "link");
+        const guid = xmlTag(item, "guid");
+        const rawTitle = xmlTag(item, "title");
+        const rawDescription = xmlTag(item, "description");
+        const text = stripHtml(rawDescription || rawTitle || "");
+        const postUrl = normalizePublicPostLink(link || guid, username);
+        const id = (postUrl.match(/status\/(\d+)/) || [])[1] || guid || link || String(items.length);
+        return {
+          id,
+          text,
+          created_at: xmlTag(item, "pubDate") || null,
+          url: postUrl,
+          metrics: { likes: null, replies: null, reposts: null, quotes: null }
+        };
+      }).filter(post => post.text);
+
+      if (!items.length) continue;
+      const contractMentions = [];
+      const seen = new Set();
+      for (const post of items) {
+        for (const item of findContracts(post.text, post.url)) {
+          if (seen.has(item.address)) continue;
+          seen.add(item.address);
+          contractMentions.push({ ...item, post_date: post.created_at });
+        }
+      }
+
+      const displayName = title.replace(/\s*[|/]\s*(?:X|Twitter).*$/i, "").trim() || username;
+      return {
+        username,
+        status: "PUBLIC DATA PREVIEW",
+        score: null,
+        summary: "Free username scan using public RSS mirrors. No X API key, paid credits or login are used. Some account metrics are not exposed by this source.",
+        account: {
+          name: displayName,
+          description: description && !/rss|posts from/i.test(description) ? stripHtml(description) : "",
+          profile_image_url: "",
+          verified: false,
+          created_at: null,
+          age_days: null,
+          followers: null,
+          following: null,
+          posts_total: null
+        },
+        metrics: [
+          { label: "POSTS FOUND", value: String(items.length), detail: "Public posts returned by the RSS source" },
+          { label: "CONTRACT MENTIONS", value: String(contractMentions.length), detail: "Unique addresses found in retrieved posts" }
+        ],
+        recent_posts: items,
+        contract_mentions: await enrichContractMentions(contractMentions),
+        notices: [
+          "Data comes from community-operated public RSS mirrors, not the official X API. Availability, coverage and rate limits can change.",
+          "Follower counts, full account age, engagement metrics and historical username changes are not reliably available in this free mode.",
+          "Contract addresses are classified as public post mentions only. A mention does not prove deployment, ownership, endorsement or token launch."
+        ],
+        disclaimer: "This is a limited public-data preview, not a complete account analysis or identity verification. No paid API or API key is used."
+      };
+    } catch {
+      // Try the next public mirror.
+    }
+  }
+
+  throw new Error(lastStatus === 404
+    ? "This username was not found by the available public sources, or its posts are not publicly accessible."
+    : "Free public X sources are temporarily unavailable or rate-limited. Please try again later.");
+}
+
+function xmlTag(source, tag) {
+  const match = source.match(new RegExp(`<(?:[\\w.-]+:)?${tag}\\b[^>]*>([\\s\\S]*?)<\\/(?:[\\w.-]+:)?${tag}\\s*>`, "i"));
+  return match ? decodeXml(match[1].trim()) : "";
+}
+
+function decodeXml(value) {
+  return value
+    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
+    .replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'")
+    .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
+    .replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)));
+}
+
+function normalizePublicPostLink(value, username) {
+  try {
+    const url = new URL(value);
+    if (["x.com", "www.x.com", "twitter.com", "www.twitter.com"].includes(url.hostname.toLowerCase())) return `https://x.com${url.pathname}`;
+    if (/status\/\d+/.test(url.pathname)) {
+      const match = url.pathname.match(/\/([^/]+\/status\/\d+)/);
+      if (match) return `https://x.com/${match[1]}`;
+    }
+  } catch {}
+  const id = String(value || "").match(/status\/(\d+)/)?.[1];
+  return id ? `https://x.com/${encodeURIComponent(username)}/status/${id}` : `https://x.com/${encodeURIComponent(username)}`;
+}
+
 
 async function xRequest(url, token) {
   return fetch(url, {
