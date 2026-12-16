@@ -345,7 +345,7 @@ async function enrichContractMentions(items) {
 }
 
 function findContracts(text, postUrl) {
-  const evm = text.match(/\\b0x[a-fA-F0-9]{40}\\b/g) || [];
+  const evm = text.match(/\b0x[a-fA-F0-9]{40}\b/g) || [];
   // Solana public keys use base58 and are commonly 32–44 characters long.
   const solana = text.match(/(?<![1-9A-HJ-NP-Za-km-z])[1-9A-HJ-NP-Za-km-z]{32,44}(?![1-9A-HJ-NP-Za-km-z])/g) || [];
   const matches = [
