@@ -84,12 +84,17 @@ async function analyzePublicUsername(username) {
         }
       }
 
+      const community = await analyzeCommunityReplies(username, items, mirrors);
       const displayName = title.replace(/\s*[|/]\s*(?:X|Twitter).*$/i, "").trim() || username;
       return {
         username,
         status: "PUBLIC DATA PREVIEW",
-        score: null,
-        summary: "Free username scan using public RSS mirrors. No X API key, paid credits or login are used. Some account metrics are not exposed by this source.",
+        score: community.score,
+        score_type: community.score === null ? "INSUFFICIENT_REPLY_DATA" : "COMMUNITY_SENTIMENT",
+        summary: community.score === null
+          ? "Community score is unavailable because public replies could not be retrieved. No score is invented."
+          : `Community sentiment score based on ${community.total} public replies retrieved from recent posts.`,
+        community_sentiment: community,
         account: {
           name: displayName,
           description: description && !/rss|posts from/i.test(description) ? stripHtml(description) : "",
@@ -103,7 +108,10 @@ async function analyzePublicUsername(username) {
         },
         metrics: [
           { label: "POSTS FOUND", value: String(items.length), detail: "Public posts returned by the RSS source" },
-          { label: "CONTRACT MENTIONS", value: String(contractMentions.length), detail: "Unique addresses found in retrieved posts" }
+          { label: "CONTRACT MENTIONS", value: String(contractMentions.length), detail: "Unique addresses found in retrieved posts" },
+          { label: "PUBLIC REPLIES", value: String(community.total), detail: "Replies successfully retrieved" },
+          { label: "POSITIVE REPLIES", value: String(community.positive), detail: `${community.positive_ratio}% of classified replies` },
+          { label: "NEGATIVE REPLIES", value: String(community.negative), detail: "Negative sentiment signals" }
         ],
         recent_posts: items,
         contract_mentions: await enrichContractMentions(contractMentions),
@@ -118,6 +126,73 @@ async function analyzePublicUsername(username) {
   throw new Error(lastStatus === 404
     ? "This username was not found by the available public sources, or its posts are not publicly accessible."
     : "Free public X sources are temporarily unavailable or rate-limited. Please try again later.");
+}
+
+
+async function analyzeCommunityReplies(username, posts, mirrors) {
+  const collected = [];
+  const seen = new Set();
+  // Try public conversation pages on the same community-operated mirrors.
+  // Only replies actually present in the returned HTML are counted.
+  for (const post of posts.slice(0, 8)) {
+    const id = String(post.id || "").match(/\d{5,}/)?.[0];
+    if (!id) continue;
+    for (const mirror of mirrors) {
+      try {
+        const response = await fetch(`${mirror}/${encodeURIComponent(username)}/status/${id}`, {
+          headers: { "Accept": "text/html,application/xhtml+xml", "User-Agent": "Mozilla/5.0 (compatible; QuantumZero/1.0)" },
+          signal: AbortSignal.timeout(5500)
+        });
+        if (!response.ok) continue;
+        const html = await response.text();
+        const blocks = [...html.matchAll(/<div\b[^>]*class=["'][^"']*timeline-item[^"']*["'][^>]*>[\s\S]*?(?=<div\b[^>]*class=["'][^"']*timeline-item|<\/body|$)/gi)].map(x => x[0]);
+        for (const block of blocks) {
+          const author = (block.match(/class=["'][^"']*username[^"']*["'][^>]*>\s*<a[^>]*>([^<]+)/i)?.[1] || block.match(/href=["']\/([^/"']+)["'][^>]*class=["'][^"']*username/i)?.[1] || "").replace(/^@/, "").trim().toLowerCase();
+          if (!author || author === username.toLowerCase()) continue;
+          const raw = block.match(/class=["'][^"']*tweet-content[^"']*["'][^>]*>([\s\S]*?)<\/div>/i)?.[1];
+          const body = stripHtml(raw || "");
+          if (!body || body.length < 3) continue;
+          const key = author + ":" + body.toLowerCase().slice(0, 180);
+          if (seen.has(key)) continue;
+          seen.add(key);
+          collected.push({ author, text: body, post_url: post.url, sentiment: classifySentiment(body) });
+        }
+        if (blocks.length) break;
+      } catch { /* try next mirror */ }
+    }
+  }
+  const positive = collected.filter(x => x.sentiment === "positive").length;
+  const negative = collected.filter(x => x.sentiment === "negative").length;
+  const neutral = collected.length - positive - negative;
+  const classified = positive + negative;
+  const positiveRatio = classified ? Math.round(positive / classified * 100) : 0;
+  const uniqueAuthors = new Set(collected.map(x => x.author)).size;
+  // A score requires actual replies and is deliberately withheld when evidence is absent.
+  // Components: positive sentiment ratio (60%), breadth of unique responders (25%),
+  // and reply coverage across scanned posts (15%). Small samples are confidence-limited.
+  let score = null;
+  if (collected.length >= 3 && classified > 0) {
+    const breadth = Math.min(100, uniqueAuthors / Math.max(3, collected.length * 0.65) * 100);
+    const coverage = Math.min(100, new Set(collected.map(x => x.post_url)).size / Math.max(1, Math.min(posts.length, 8)) * 100);
+    const rawScore = positiveRatio * 0.60 + breadth * 0.25 + coverage * 0.15;
+    score = Math.max(0, Math.min(100, Math.round(rawScore)));
+  }
+  return {
+    score, total: collected.length, positive, negative, neutral,
+    positive_ratio: positiveRatio, unique_responders: uniqueAuthors,
+    confidence: collected.length >= 20 ? "MEDIUM" : collected.length >= 3 ? "LOW" : "INSUFFICIENT",
+    replies: collected.slice(0, 30)
+  };
+}
+
+function classifySentiment(value) {
+  const text = value.toLowerCase();
+  const positiveWords = /\b(great|good|awesome|excellent|love|bullish|solid|legit|trusted|trustworthy|amazing|well done|congrats|congratulations|支持|很好|不错|优秀|喜欢|靠谱|值得信赖| bagus|baik|mantap|keren|hebat|sukses|terpercaya|selamat)\b/i;
+  const negativeWords = /\b(bad|scam|scammer|fraud|fake|rug|rugpull|trash|terrible|hate|worst|avoid|warning|suspicious|詐騙|骗子|buruk|jelek|penipuan|penipu|palsu|curang|waspada)\b/i;
+  const positive = positiveWords.test(text);
+  const negative = negativeWords.test(text);
+  if (positive === negative) return "neutral";
+  return positive ? "positive" : "negative";
 }
 
 function xmlTag(source, tag) {
