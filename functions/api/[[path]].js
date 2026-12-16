@@ -187,15 +187,31 @@ function normalizePostUrl(input) {
 }
 
 function stripHtml(html) {
-  return html.replace(/<br\s*\/?\s*>/gi, "\\n")
+  return html.replace(/<br\s*\/?\s*>/gi, "\n")
     .replace(/<[^>]*>/g, "")
     .replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
-    .replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").trim();
+    .replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&mdash;/g, "—").replace(/&ndash;/g, "–").replace(/&nbsp;/g, " ").trim();
 }
 
 function findContracts(text, postUrl) {
-  const matches = text.match(/\b0x[a-fA-F0-9]{40}\b/g) || [];
-  return [...new Set(matches.map(value => value.toLowerCase()))].map(address => ({
-    address, post_url: postUrl, post_date: null, evidence_type: "public_post_mention", confidence: "mention_only"
+  const evm = text.match(/\\b0x[a-fA-F0-9]{40}\\b/g) || [];
+  // Solana public keys use base58 and are commonly 32–44 characters long.
+  const solana = text.match(/(?<![1-9A-HJ-NP-Za-km-z])[1-9A-HJ-NP-Za-km-z]{32,44}(?![1-9A-HJ-NP-Za-km-z])/g) || [];
+  const matches = [
+    ...evm.map(address => ({ address, chain: "EVM" })),
+    ...solana.map(address => ({ address, chain: "Solana" }))
+  ];
+  const seen = new Set();
+  return matches.filter(item => {
+    if (seen.has(item.address)) return false;
+    seen.add(item.address);
+    return true;
+  }).map(item => ({
+    address: item.address,
+    chain: item.chain,
+    post_url: postUrl,
+    post_date: null,
+    evidence_type: "public_post_mention",
+    confidence: "mention_only"
   }));
 }
