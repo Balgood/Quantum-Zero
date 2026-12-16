@@ -147,7 +147,7 @@ async function analyzeCommunityReplies(username, posts, mirrors) {
         const html = await response.text();
         const blocks = [...html.matchAll(/<div\b[^>]*class=["'][^"']*timeline-item[^"']*["'][^>]*>[\s\S]*?(?=<div\b[^>]*class=["'][^"']*timeline-item|<\/body|$)/gi)].map(x => x[0]);
         for (const block of blocks) {
-          const author = (block.match(/class=["'][^"']*username[^"']*["'][^>]*>\s*<a[^>]*>([^<]+)/i)?.[1] || block.match(/href=["']\/([^/"']+)["'][^>]*class=["'][^"']*username/i)?.[1] || "").replace(/^@/, "").trim().toLowerCase();
+          const author = (block.match(/<a[^>]*class=["'][^"']*username[^"']*["'][^>]*href=["']\/([^/"']+)/i)?.[1] || block.match(/<a[^>]*href=["']\/([^/"']+)["'][^>]*class=["'][^"']*username/i)?.[1] || "").replace(/^@/, "").trim().toLowerCase();
           if (!author || author === username.toLowerCase()) continue;
           const raw = block.match(/class=["'][^"']*tweet-content[^"']*["'][^>]*>([\s\S]*?)<\/div>/i)?.[1];
           const body = stripHtml(raw || "");
