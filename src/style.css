@@ -8,3 +8,24 @@
 :root{font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#f2f2f2;background:#101010;--line:#3d3a39;--acid:#00d992;--red:#f18476;--mono:"JetBrains Mono",SFMono-Regular,Menlo,Monaco,Consolas,monospace;--display:Inter,system-ui,sans-serif}
 html,body,#root{background:#101010;color:#f2f2f2}body{background:#101010}.app-shell{position:relative;z-index:1;background:transparent}.vanta-background{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.24;overflow:hidden}.vanta-background canvas{display:block;width:100%!important;height:100%!important}.rail{background:rgba(16,16,16,.94);border-color:#3d3a39}.topbar,.market-strip,.token-table,.footer{border-color:#3d3a39}.rail-link.active{background:#1a1a1a;color:#00d992;box-shadow:inset 2px 0 #00d992}.brand-symbol{background:#101010;border-color:#00d992}.brand-symbol i{background:#00d992}.intro-row h1{font-weight:400;letter-spacing:-2.4px}.intro-row h1 em{color:#00d992}.feature-stage{background:#101010;border-color:#3d3a39}.feature-art{background:#101010}.feature-token h2,.list-heading h2{font-weight:600}.token-mark{background:#1a1a1a;border-color:#3d3a39}.search-box,.chain-select,.icon-button{background:#1a1a1a;border-color:#3d3a39}.search-box:focus-within{border-color:#00d992;box-shadow:0 0 0 3px #00d99218}.feature-actions button,.search-submit,.rank-mark{background:#00d992;color:#101010}.feature-actions .watch-feature{background:transparent;color:#f2f2f2;border-color:#3d3a39}.feature-actions .watch-feature.saved{color:#00d992;border-color:#00d992}.token-row:hover{background:#1a1a1a}.token-modal{background:#101010;border-color:#3d3a39}.modal-metrics{background:#3d3a39;border-color:#3d3a39}.modal-metrics>div,.modal-address{background:#1a1a1a;border-color:#3d3a39}.modal-actions button{background:#00d992;color:#101010;border-color:#00d992}.modal-actions a{background:transparent;color:#00d992;border-color:#3d3a39}.positive{color:#00d992!important}
 @media(prefers-reduced-motion:reduce){.vanta-background{display:none}}
+
+/* Native-style Clanker trending table */
+@media(min-width:761px){
+ .table-head,.token-row{grid-template-columns:minmax(190px,2fr) minmax(75px,.8fr) repeat(4,minmax(52px,.55fr)) minmax(85px,.8fr) minmax(85px,.8fr) minmax(85px,.8fr) 38px;column-gap:9px}
+}
+@media(min-width:761px) and (max-width:1100px){
+ .table-head,.token-row{grid-template-columns:minmax(150px,1.7fr) minmax(65px,.7fr) repeat(4,minmax(43px,.5fr)) minmax(70px,.7fr) minmax(70px,.7fr) minmax(70px,.7fr) 30px;column-gap:6px}
+ .numeric-cell{font-size:9px}
+}
+@media(max-width:760px){
+ .token-row{grid-template-columns:minmax(0,1fr) auto auto;grid-template-rows:auto auto;row-gap:5px}
+ .token-row>.numeric-cell:nth-child(3),.token-row>.numeric-cell:nth-child(4),.token-row>.numeric-cell:nth-child(5){display:none}
+ .token-row>.numeric-cell:nth-child(6){grid-column:3;grid-row:1}
+ .token-row>.numeric-cell:nth-child(7),.token-row>.numeric-cell:nth-child(8){display:block;grid-row:2;font-size:8px;color:#879078}
+ .token-row>.numeric-cell:nth-child(7){grid-column:2}
+ .token-row>.numeric-cell:nth-child(8){grid-column:3}
+ .token-row>.numeric-cell:nth-child(9){display:none}
+ .asset-cell{grid-column:1;grid-row:1}
+ .price-cell{grid-column:2;grid-row:1}
+ .token-row>.numeric-cell:nth-child(6){grid-column:3;grid-row:1}
+}
