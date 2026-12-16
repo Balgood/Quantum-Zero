@@ -297,3 +297,43 @@ html,body,#root,.shell,.report,.hero,.features,.account-summary,.score-panel,.ev
 .reply-content .reply-text{margin-top:1px}
 .reply-content .reply-meta{margin-top:9px}
 @media(max-width:520px){.reply-avatar{flex-basis:34px;width:34px;height:34px}}
+
+
+/* Account age and public profile location */
+.profile-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 16px 0 22px;
+}
+.profile-facts article {
+  min-width: 0;
+  padding: 15px 17px;
+  border: 1px solid rgba(255,255,255,.10);
+  border-radius: 8px;
+  background: rgba(16,16,16,.72);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.profile-facts small {
+  color: #8b949e;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .12em;
+}
+.profile-facts strong {
+  color: #f2f2f2;
+  font-size: 15px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.profile-facts span {
+  color: #8b949e;
+  font-size: 11px;
+}
+@media (max-width: 560px) {
+  .profile-facts { gap: 8px; }
+  .profile-facts article { padding: 12px; }
+  .profile-facts strong { font-size: 13px; }
+}
