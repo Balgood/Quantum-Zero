@@ -139,7 +139,7 @@ async function analyzePublicUsername(username) {
           { label: "NEGATIVE REPLIES", value: String(community.negative), detail: "Negative sentiment signals" }
         ],
         recent_posts: items,
-        last_post_location: items.find(post => post.location)?.location || null,
+        last_post_location: items[0]?.location || null,
         contract_mentions: await enrichContractMentions(contractMentions),
         notices: []
       };
