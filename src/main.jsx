@@ -47,7 +47,7 @@ function App() {
     e.preventDefault();
     const clean = handle.trim().replace(/^@/, '');
     if (!/^[A-Za-z0-9_]{1,15}$/.test(clean)) {
-      setError('Enter a valid X username (1–15 letters, numbers or underscores).');
+      setError('Enter an X username or a valid public X post URL.');
       return;
     }
     setLoading(true); setError(''); setReport(null);
@@ -66,13 +66,13 @@ function App() {
     <section className="hero">
       <div className="eyebrow"><span className="pulse" /> WEB3 ACCOUNT INTELLIGENCE</div>
       <h1>Know the account<br/><em>behind the profile.</em></h1>
-      <p className="intro">A deeper look at identity, history and on-chain footprints across X.</p>
+      <p className="intro">Inspect public X account signals and trace contract-address mentions with transparent evidence.</p>
       <form className="search" onSubmit={analyze}>
-        <span className="at">@</span><input value={handle} onChange={e=>setHandle(e.target.value)} placeholder="Enter X username" aria-label="X username"/>
+        <span className="at">@</span><input value={handle} onChange={e=>setHandle(e.target.value)} placeholder="Enter username or paste public post URL" aria-label="X username"/>
         <button disabled={loading}>{loading ? 'SCANNING…' : 'ANALYZE'} <span>↗</span></button>
       </form>
       {error && <p className="error">{error}</p>}
-      <div className="search-note">PUBLIC ACCOUNT DATA · NO PASSWORD REQUIRED</div>
+      <div className="search-note">PUBLIC X DATA · FREE POST PREVIEW · NO PASSWORD REQUIRED</div>
     </section>
     {report && <section className="report">
       <div className="report-head"><div><div className="eyebrow">ACCOUNT REPORT</div><h2>@{report.username}</h2></div><span className="status">{report.status || 'DATA PREVIEW'}</span></div>
@@ -84,7 +84,7 @@ function App() {
       <div className="metrics">{(report.metrics || []).map(m=><article key={m.label}><small>{m.label}</small><b>{m.value}</b><span>{m.detail}</span></article>)}</div>
       {report.contract_mentions?.length > 0 && <div className="evidence-section"><h3>Contract address mentions</h3><p>Found in recent public posts. Mentions are not proof of token launches or ownership.</p>{report.contract_mentions.map(item=><a key={item.address} href={item.post_url} target="_blank" rel="noreferrer">{item.address} <span>VIEW POST ↗</span></a>)}</div>}
       {report.notices?.map((notice,index)=><p className="notice" key={index}>{notice}</p>)}
-      {report.recent_posts?.length > 0 && <div className="evidence-section"><h3>Recent public posts</h3>{report.recent_posts.slice(0,5).map(post=><a className="post-evidence" key={post.id} href={post.url} target="_blank" rel="noreferrer"><span>{post.text}</span><small>{post.metrics.likes} likes · {post.metrics.reposts} reposts · OPEN ON X ↗</small></a>)}</div>}
+      {report.recent_posts?.length > 0 && <div className="evidence-section"><h3>Public post preview</h3>{report.recent_posts.slice(0,5).map(post=><a className="post-evidence" key={post.id} href={post.url} target="_blank" rel="noreferrer"><span>{post.text}</span><small>{post.metrics.likes} likes · {post.metrics.reposts} reposts · OPEN ON X ↗</small></a>)}</div>}
       <p className="disclaimer">{report.disclaimer || 'Scores are estimates based on available public evidence, not a guarantee of identity, trustworthiness or token ownership.'}</p>
     </section>}
     <section className="features">
