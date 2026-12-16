@@ -46,7 +46,8 @@ function App() {
   async function analyze(e) {
     e.preventDefault();
     const clean = handle.trim().replace(/^@/, '');
-    const isPostUrl = /^https?:\/\/(?:www\.)?(?:x\.com|twitter\.com)\/[^/]+\/status\/\d+/i.test(clean);\n    if (!isPostUrl && !/^[A-Za-z0-9_]{1,15}$/.test(clean)) {
+    const isPostUrl = /^https?:\/\/(?:www\.)?(?:x\.com|twitter\.com)\/[^/]+\/status\/\d+/i.test(clean);
+    if (!isPostUrl && !/^[A-Za-z0-9_]{1,15}$/.test(clean)) {
       setError('Enter an X username or a valid public X post URL.');
       return;
     }
