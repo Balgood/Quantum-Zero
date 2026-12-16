@@ -195,7 +195,7 @@ async function fetchProfileDetails(mirror, username) {
     if (imageCandidate) {
       try {
         const imageUrl = new URL(imageCandidate, mirror);
-        if (imageUrl.protocol === "https:" && !/default_profile|\\/logo\\./i.test(imageUrl.pathname)) {
+        if (imageUrl.protocol === "https:" && !/default_profile|\/logo\./i.test(imageUrl.pathname)) {
           result.profile_image_url = imageUrl.href;
         }
       } catch { /* ignore malformed image URLs */ }
@@ -203,17 +203,17 @@ async function fetchProfileDetails(mirror, username) {
 
     // Nitter-compatible profile pages expose the public join date and
     // user-supplied profile location in separate profile metadata elements.
-    const joinBlock = html.match(/<(?:div|span)[^>]*class=["'][^"']*profile-joindate[^"']*["'][^>]*>([\\s\\S]*?)<\\/(?:div|span)>/i)?.[1] || "";
+    const joinBlock = html.match(/<(?:div|span)[^>]*class=["'][^"']*profile-joindate[^"']*["'][^>]*>([\s\S]*?)<\/(?:div|span)>/i)?.[1] || "";
     const joinTitle = joinBlock.match(/title=["']([^"']+)["']/i)?.[1] || "";
-    const joinText = stripHtml(joinBlock).replace(/^.*?Joined\\s*/i, "").trim();
-    const joinCandidate = joinTitle.replace(/^Joined\\s*/i, "") || joinText;
+    const joinText = stripHtml(joinBlock).replace(/^.*?Joined\s*/i, "").trim();
+    const joinCandidate = joinTitle.replace(/^Joined\s*/i, "") || joinText;
     if (joinCandidate) {
       const parsed = Date.parse(joinCandidate);
       if (Number.isFinite(parsed) && parsed <= Date.now()) result.created_at = new Date(parsed).toISOString();
     }
 
-    const locationBlock = html.match(/<(?:div|span)[^>]*class=["'][^"']*profile-location[^"']*["'][^>]*>([\\s\\S]*?)<\\/(?:div|span)>/i)?.[1] || "";
-    const locationText = stripHtml(locationBlock).replace(/^Location:?\\s*/i, "").trim();
+    const locationBlock = html.match(/<(?:div|span)[^>]*class=["'][^"']*profile-location[^"']*["'][^>]*>([\s\S]*?)<\/(?:div|span)>/i)?.[1] || "";
+    const locationText = stripHtml(locationBlock).replace(/^Location:?\s*/i, "").trim();
     if (locationText && !/^location$/i.test(locationText)) result.location = locationText.slice(0, 120);
   } catch {
     // Profile metadata is optional; never fail the account report for it.
@@ -381,9 +381,9 @@ function extractPublicReplies(html, owner, postUrl) {
     // a reply to someone merely mentioned in its content.
     if (!author || author === owner) continue;
 
-    const avatarMatch = block.match(/<img\\b([^>]*class=["'][^"']*(?:avatar|profile|account)[^"']*["'][^>]*)>/i);
-    const avatarSrc = avatarMatch?.[1].match(/\\bsrc=["']([^"']+)["']/i)?.[1]
-      || avatarMatch?.[1].match(/\\bdata-src=["']([^"']+)["']/i)?.[1] || "";
+    const avatarMatch = block.match(/<img\b([^>]*class=["'][^"']*(?:avatar|profile|account)[^"']*["'][^>]*)>/i);
+    const avatarSrc = avatarMatch?.[1].match(/\bsrc=["']([^"']+)["']/i)?.[1]
+      || avatarMatch?.[1].match(/\bdata-src=["']([^"']+)["']/i)?.[1] || "";
     const textMatch = block.match(/<(div|p|span)\b([^>]*class=["'][^"']*(?:tweet-content|tweet-text|tweet-body|reply-content|post-content|status-content|content)[^"']*["'][^>]*)>([\s\S]*?)<\/\1>/i);
     const fallbackText = block.match(/<p\b[^>]*>([\s\S]*?)<\/p>/i);
     const body = stripHtml(textMatch?.[3] || fallbackText?.[1] || "").replace(/\s+/g, " ").trim();
@@ -413,7 +413,7 @@ function classifySentiment(value) {
 }
 
 function xmlTag(source, tag) {
-  const match = source.match(new RegExp(`<(?:[\\w.-]+:)?${tag}\\b[^>]*>([\\s\\S]*?)<\\/(?:[\\w.-]+:)?${tag}\\s*>`, "i"));
+  const match = source.match(new RegExp(`<(?:[\w.-]+:)?${tag}\b[^>]*>([\s\S]*?)<\/(?:[\w.-]+:)?${tag}\s*>`, "i"));
   return match ? decodeXml(match[1].trim()) : "";
 }
 
