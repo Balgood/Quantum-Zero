@@ -94,7 +94,8 @@ async function analyzePublicUsername(username) {
           text: postText,
           created_at: xmlTag(item, "pubDate") || xmlTag(item, "published") || xmlTag(item, "updated") || null,
           url: postUrl,
-          metrics: { likes: null, replies: null, reposts: null, quotes: null }
+          metrics: { likes: null, replies: null, reposts: null, quotes: null },
+          location: extractPostLocation(item)
         };
       }).filter(post => post.text);
       const contractMentions = [];
@@ -138,6 +139,7 @@ async function analyzePublicUsername(username) {
           { label: "NEGATIVE REPLIES", value: String(community.negative), detail: "Negative sentiment signals" }
         ],
         recent_posts: items,
+        last_post_location: items.find(post => post.location)?.location || null,
         contract_mentions: await enrichContractMentions(contractMentions),
         notices: []
       };
@@ -152,6 +154,24 @@ async function analyzePublicUsername(username) {
 }
 
 
+
+function extractPostLocation(item) {
+  // Only use explicit place/geotag metadata supplied with the public post.
+  const name = xmlTag(item, "featurename") || xmlTag(item, "place") || xmlTag(item, "location");
+  const point = xmlTag(item, "point");
+  const lat = xmlTag(item, "lat");
+  const lon = xmlTag(item, "long") || xmlTag(item, "lon");
+  if (name) return { name: stripHtml(name) };
+
+  const pointParts = point.trim().split(/[ ,]+/).map(Number);
+  const latitude = Number(lat || pointParts[0]);
+  const longitude = Number(lon || pointParts[1]);
+  if (Number.isFinite(latitude) && Number.isFinite(longitude) &&
+      Math.abs(latitude) <= 90 && Math.abs(longitude) <= 180) {
+    return { label: "Geotagged location", coordinates: { lat: latitude, lon: longitude } };
+  }
+  return null;
+}
 
 async function fetchProfileImage(mirror, username, feedXml = "") {
   // Some RSS feeds expose the profile image in their channel metadata.
