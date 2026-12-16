@@ -257,3 +257,33 @@ html,body,#root,.shell,.report,.hero,.features,.account-summary,.score-panel,.ev
 @media (prefers-reduced-motion: reduce) {
   .analyze-button svg { transition: none; }
 }
+
+
+/* Explicit location metadata from the account's most recent geotagged post. */
+.last-location {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 18px 0;
+  padding: 16px 18px;
+  border: 1px solid var(--hairline, #3d3a39);
+  border-radius: 8px;
+  background: rgba(26, 26, 26, .72);
+}
+.last-location > div { display: grid; gap: 6px; min-width: 0; }
+.last-location small {
+  color: var(--mute, #8b949e);
+  font: 600 10px/1.3 "SFMono-Regular", Consolas, monospace;
+  letter-spacing: .12em;
+}
+.last-location strong { color: var(--ink, #f2f2f2); font-size: 14px; overflow-wrap: anywhere; }
+.last-location a {
+  color: var(--primary, #00d992);
+  font: 600 10px/1.3 "SFMono-Regular", Consolas, monospace;
+  white-space: nowrap;
+  text-decoration: none;
+}
+@media (max-width: 520px) {
+  .last-location { align-items: flex-start; flex-direction: column; }
+}
