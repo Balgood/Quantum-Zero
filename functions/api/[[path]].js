@@ -108,7 +108,7 @@ async function analyzePublicUsername(username) {
         }
       }
 
-      const profileImageUrl = await fetchProfileImage(mirror, username, xml);
+      const profile = await fetchProfileDetails(mirror, username);
       const community = await analyzeCommunityReplies(username, items, mirrors, mirror);
       const displayName = title.replace(/\s*[|/]\s*(?:X|Twitter).*$/i, "").trim() || username;
       return {
@@ -123,10 +123,11 @@ async function analyzePublicUsername(username) {
         account: {
           name: displayName,
           description: description && !/rss|posts from/i.test(description) ? stripHtml(description) : "",
-          profile_image_url: profileImageUrl,
+          profile_image_url: profile.profile_image_url,
           verified: false,
-          created_at: null,
-          age_days: null,
+          created_at: profile.created_at,
+          age_days: profile.created_at ? Math.max(0, Math.floor((Date.now() - Date.parse(profile.created_at)) / 86400000)) : null,
+          location: profile.location,
           followers: null,
           following: null,
           posts_total: null
@@ -173,40 +174,51 @@ function extractPostLocation(item) {
   return null;
 }
 
-async function fetchProfileImage(mirror, username, feedXml = "") {
-  // Some RSS feeds expose the profile image in their channel metadata.
-  const candidates = [];
-  const channelImage = feedXml.match(/<(?:url|image)\b[^>]*>(https?:[^<]+)<\/(?:url|image)>/i)?.[1];
-  if (channelImage) candidates.push(decodeXml(channelImage));
-
+async function fetchProfileDetails(mirror, username) {
+  const result = { profile_image_url: "", created_at: null, location: null };
   try {
     const response = await fetch(`${mirror}/${encodeURIComponent(username)}`, {
       headers: {
         "Accept": "text/html,application/xhtml+xml",
         "User-Agent": "Mozilla/5.0 (compatible; QuantumZero/1.0)"
       },
-      signal: AbortSignal.timeout(2500)
+      signal: AbortSignal.timeout(4500)
     });
-    if (response.ok) {
-      const html = await response.text();
-      const ogImage = html.match(/<meta[^>]+(?:property|name)=["']og:image["'][^>]+content=["']([^"']+)["']/i)
-        || html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+(?:property|name)=["']og:image["']/i);
-      if (ogImage?.[1]) candidates.unshift(ogImage[1]);
-      const avatar = html.match(/<img[^>]+class=["'][^"']*(?:avatar|profile-card-avatar)[^"']*["'][^>]+src=["']([^"']+)["']/i)
-        || html.match(/<img[^>]+src=["']([^"']+)["'][^>]+class=["'][^"']*(?:avatar|profile-card-avatar)[^"']*["']/i);
-      if (avatar?.[1]) candidates.unshift(avatar[1]);
-    }
-  } catch { /* RSS profile image may still be available */ }
+    if (!response.ok) return result;
+    const html = await response.text();
 
-  for (const candidate of candidates) {
-    try {
-      const imageUrl = new URL(candidate, mirror);
-      if (imageUrl.protocol === "https:" && !/default_profile|\/logo\./i.test(imageUrl.pathname)) {
-        return imageUrl.href;
-      }
-    } catch { /* ignore malformed image URLs */ }
+    const ogImage = html.match(/<meta[^>]+(?:property|name)=["']og:image["'][^>]+content=["']([^"']+)["']/i)
+      || html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+(?:property|name)=["']og:image["']/i);
+    const avatar = html.match(/<img[^>]+class=["'][^"']*(?:avatar|profile-card-avatar)[^"']*["'][^>]+src=["']([^"']+)["']/i)
+      || html.match(/<img[^>]+src=["']([^"']+)["'][^>]+class=["'][^"']*(?:avatar|profile-card-avatar)[^"']*["']/i);
+    const imageCandidate = avatar?.[1] || ogImage?.[1] || "";
+    if (imageCandidate) {
+      try {
+        const imageUrl = new URL(imageCandidate, mirror);
+        if (imageUrl.protocol === "https:" && !/default_profile|\\/logo\\./i.test(imageUrl.pathname)) {
+          result.profile_image_url = imageUrl.href;
+        }
+      } catch { /* ignore malformed image URLs */ }
+    }
+
+    // Nitter-compatible profile pages expose the public join date and
+    // user-supplied profile location in separate profile metadata elements.
+    const joinBlock = html.match(/<(?:div|span)[^>]*class=["'][^"']*profile-joindate[^"']*["'][^>]*>([\\s\\S]*?)<\\/(?:div|span)>/i)?.[1] || "";
+    const joinTitle = joinBlock.match(/title=["']([^"']+)["']/i)?.[1] || "";
+    const joinText = stripHtml(joinBlock).replace(/^.*?Joined\\s*/i, "").trim();
+    const joinCandidate = joinTitle.replace(/^Joined\\s*/i, "") || joinText;
+    if (joinCandidate) {
+      const parsed = Date.parse(joinCandidate);
+      if (Number.isFinite(parsed) && parsed <= Date.now()) result.created_at = new Date(parsed).toISOString();
+    }
+
+    const locationBlock = html.match(/<(?:div|span)[^>]*class=["'][^"']*profile-location[^"']*["'][^>]*>([\\s\\S]*?)<\\/(?:div|span)>/i)?.[1] || "";
+    const locationText = stripHtml(locationBlock).replace(/^Location:?\\s*/i, "").trim();
+    if (locationText && !/^location$/i.test(locationText)) result.location = locationText.slice(0, 120);
+  } catch {
+    // Profile metadata is optional; never fail the account report for it.
   }
-  return "";
+  return result;
 }
 
 async function analyzeCommunityReplies(username, posts, mirrors, sourceMirror = "") {
