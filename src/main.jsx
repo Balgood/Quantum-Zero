@@ -77,7 +77,7 @@ function App() {
     {report && <section className="report">
       <div className="report-head"><div><div className="eyebrow">ACCOUNT REPORT</div><h2>@{report.username}</h2></div><span className="status">{report.status || 'DATA PREVIEW'}</span></div>
       {report.account && <div className="account-summary">
-        {report.account.profile_image_url && <img src={report.account.profile_image_url} alt="" />}
+        {report.account.profile_image_url ? <img src={report.account.profile_image_url} alt={`${report.username} profile`} onError={e=>{e.currentTarget.style.display="none";}} /> : <div className="account-avatar-fallback">{(report.account.name || report.username || "X").slice(0,1).toUpperCase()}</div>}
         <div><strong>{report.account.name || report.username} {report.account.verified ? '✓' : ''}</strong><p>{report.account.description || 'No public bio provided.'}</p></div>
       </div>}
       <div className="score-panel"><div><small>{report.score_type === "COMMUNITY_SENTIMENT" ? "COMMUNITY SENTIMENT SCORE" : "COMMUNITY SCORE"}</small><strong>{report.score ?? '—'}<sup>/100</sup></strong><p>{report.summary || 'Verified data will appear as data providers are connected.'}</p></div><div className="score-ring"><span>{report.score ?? '—'}</span></div></div>
