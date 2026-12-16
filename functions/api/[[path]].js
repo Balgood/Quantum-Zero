@@ -278,16 +278,14 @@ function extractPublicReplies(html, owner, postUrl) {
       const classes = attrs.match(/\bclass=["']([^"']+)["']/i)?.[1] || "";
       const pathMatch = href.match(/^\/@?([A-Za-z0-9_]{1,15})\/?$/);
       const textHandle = stripHtml(anchor[2]).trim().match(/^@?([A-Za-z0-9_]{1,15})$/)?.[1];
-      if (/\b(username|fullname|account|author)\b/i.test(classes) && (pathMatch || textHandle)) {
+      if ((/\b(username|fullname|account|author)\b/i.test(classes) || pathMatch) && (pathMatch || textHandle)) {
         author = (pathMatch?.[1] || textHandle || "").toLowerCase();
         break;
       }
     }
 
-    if (!author) {
-      const handle = block.match(/(?:^|[\s"'=])@([A-Za-z0-9_]{1,15})\b/);
-      author = handle?.[1]?.toLowerCase() || "";
-    }
+    // Do not infer authors from @mentions in reply text; that can misattribute
+    // a reply to someone merely mentioned in its content.
     if (!author || author === owner) continue;
 
     const textMatch = block.match(/<(div|p|span)\b([^>]*class=["'][^"']*(?:tweet-content|tweet-text|tweet-body|reply-content|post-content)[^"']*["'][^>]*)>([\s\S]*?)<\/\1>/i);
