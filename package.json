@@ -1,1 +1,21 @@
-{"name":"clankwidget","private":true,"version":"1.0.0","type":"module","scripts":{"dev":"vite","build":"vite build","preview":"vite preview"},"dependencies":{"@phosphor-icons/react":"^2.1.10","react":"^19.0.0","react-dom":"^19.0.0"},"devDependencies":{"vite":"^6.1.0"}}
+{
+  "name": "clankwidget",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@phosphor-icons/react": "^2.1.10",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "three": "^0.180.0",
+    "vanta": "^0.5.24"
+  },
+  "devDependencies": {
+    "vite": "^6.1.0"
+  }
+}
