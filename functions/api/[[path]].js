@@ -1,7 +1,7 @@
 const BASE="https://www.clanker.world/api";
 export async function onRequest({request}){const u=new URL(request.url),chain=u.searchParams.get("chainId")||"8453";try{
 if(u.pathname==="/api/health")return out({ok:true,service:"clankwidget",provider:"clanker.world public api",authentication:"none"},200,300);
-if(u.pathname==="/api/dashboard"){const[t,l]=await Promise.all([get("/tokens/trending"),get("/tokens?chainId="+encodeURIComponent(chain)+"&limit=18&sortBy=deployed-at&includeMarket=true")]);return out({trending:t.data??t,latest:l.data??l,updatedAt:new Date().toISOString(),source:"Clanker Public API"},200,20)}
+if(u.pathname==="/api/dashboard"){const[t,l]=await Promise.all([get("/tokens/trending?chainId="+encodeURIComponent(chain)),get("/tokens?chainId="+encodeURIComponent(chain)+"&limit=18&sortBy=deployed-at&includeMarket=true")]);return out({trending:t.data??t,latest:l.data??l,updatedAt:new Date().toISOString(),source:"Clanker Public API"},200,20)}
 if(u.pathname==="/api/search"){const q=(u.searchParams.get("q")||"").trim().slice(0,120);if(!q)return out({error:"Enter a token name, ticker or contract address."},400);return out(await get("/tokens?q="+encodeURIComponent(q)+"&chainId="+encodeURIComponent(chain)+"&limit=20&includeMarket=true"),200,20)}
 if(u.pathname.startsWith("/api/token/")){const a=u.pathname.slice(11);if(!/^0x[a-fA-F0-9]{40}$/.test(a))return out({error:"Invalid token address."},400);return out(await get("/tokens/"+encodeURIComponent(a)+"/market?chainId="+encodeURIComponent(chain)),200,30)}
 return out({error:"API route not found."},404)}catch(e){return out({error:e?.message||"Clanker public API is temporarily unavailable."},502,10)}}
