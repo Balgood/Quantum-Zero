@@ -55,7 +55,7 @@ async function analyzePublicUsername(username) {
       const channel = xml.match(/<channel\b[^>]*>([\s\S]*?)<item\b/i)?.[1] || xml;
       const title = xmlTag(channel, "title") || username;
       const description = xmlTag(channel, "description");
-      const items = [...xml.matchAll(/<item\b[^>]*>([\s\S]*?)<\/item>/gi)].slice(0, 20).map(match => {
+      const items = [...xml.matchAll(/<item\b[^>]*>([\s\S]*?)<\/item>/gi)].slice(0, 20).map((match, itemIndex) => {
         const item = match[1];
         const link = xmlTag(item, "link");
         const guid = xmlTag(item, "guid");
@@ -63,7 +63,7 @@ async function analyzePublicUsername(username) {
         const rawDescription = xmlTag(item, "description");
         const text = stripHtml(rawDescription || rawTitle || "");
         const postUrl = normalizePublicPostLink(link || guid, username);
-        const id = (postUrl.match(/status\/(\d+)/) || [])[1] || guid || link || String(items.length);
+        const id = (postUrl.match(/status\/(\d+)/) || [])[1] || guid || link || String(itemIndex);
         return {
           id,
           text,
