@@ -1,116 +1,22 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { ArrowUpRight, Fingerprint, ClockCounterClockwise, Cube, UsersThree } from '@phosphor-icons/react';
-import * as THREE from 'three';
-import NET from 'vanta/dist/vanta.net.min';
-import { createRoot } from 'react-dom/client';
-import './style.css';
-
-function formatAccountAge(days) {
-  const years = Math.floor(days / 365.25);
-  const months = Math.floor((days - years * 365.25) / 30.44);
-  const remainingDays = Math.max(0, Math.floor(days - years * 365.25 - months * 30.44));
-  const parts = [];
-  if (years) parts.push(`${years}y`);
-  if (months) parts.push(`${months}mo`);
-  if (!years && !months) parts.push(`${remainingDays}d`);
-  return parts.join(' ');
-}
-
-function App() {
-  const vantaRef = useRef(null);
-  const [handle, setHandle] = useState('');
-  const [loading, setLoading] = useState(false);
-  const [report, setReport] = useState(null);
-  const [error, setError] = useState('');
-
-  useEffect(() => {
-    const host = vantaRef.current;
-    if (!host) return;
-
-    let effect;
-    try {
-      const isMobile = window.matchMedia('(max-width: 720px)').matches;
-      const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      const VantaNET = NET?.default || NET;
-      if (typeof VantaNET !== 'function') throw new Error('Vanta NET module did not load correctly.');
-      effect = VantaNET({
-        el: host, THREE,
-        mouseControls: !isMobile, touchControls: true, gyroControls: false,
-        minHeight: 200, minWidth: 200, scale: 1, scaleMobile: 1,
-        color: 0x00d992, backgroundColor: 0x101010,
-        points: prefersReducedMotion ? 4 : (isMobile ? 6 : 10),
-        maxDistance: prefersReducedMotion ? 11 : (isMobile ? 15 : 21),
-        spacing: isMobile ? 23 : 18,
-        showDots: true
-      });
-      host.classList.add('vanta-ready');
-    } catch (error) {
-      console.warn('Vanta background could not initialize; using static fallback.', error);
-      host.classList.add('vanta-fallback');
-    }
-
-    return () => {
-      if (effect && typeof effect.destroy === 'function') effect.destroy();
-      host.classList.remove('vanta-ready');
-    };
-  }, []);
-
-  async function analyze(e) {
-    e.preventDefault();
-    const clean = handle.trim().replace(/^@/, '');
-    if (!/^[A-Za-z0-9_]{1,15}$/.test(clean)) {
-      setError('Enter a valid X username (1–15 letters, numbers or underscores).');
-      return;
-    }
-    setLoading(true); setError(''); setReport(null);
-    try {
-      const response = await fetch(`/api/analyze?username=${encodeURIComponent(clean)}`);
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || 'Analysis service unavailable.');
-      setReport(data);
-    } catch (err) {
-      setError(err.message || 'Could not complete analysis.');
-    } finally { setLoading(false); }
-  }
-
-  return <><div className="vanta-background" ref={vantaRef} aria-hidden="true" /><main className="shell">
-    <nav className="nav"><a className="brand" href="#"><span className="brand-mark">Q</span> SCORE</a><span className="nav-tag">SOCIAL INTELLIGENCE <i /></span></nav>
-    <section className="hero">
-      <div className="eyebrow"><span className="pulse" /> WEB3 ACCOUNT INTELLIGENCE</div>
-      <h1>Know the account<br/><em>behind the profile.</em></h1>
-      <p className="intro">Inspect public X account signals and trace contract-address mentions with transparent evidence.</p>
-      <form className="search" onSubmit={analyze}>
-        <span className="at">@</span><input value={handle} onChange={e=>setHandle(e.target.value)} placeholder="Enter X username" aria-label="X username"/>
-        <button className="analyze-button" disabled={loading}>{loading ? 'SCANNING…' : 'ANALYZE'} <ArrowUpRight size={17} weight="bold" /></button>
-      </form>
-      {error && <p className="error">{error}</p>}
-      <div className="search-note">USERNAME-ONLY ACCOUNT SCAN · PUBLIC DATA</div>
-    </section>
-    {report && <section className="report">
-      <div className="report-head"><div><div className="eyebrow">ACCOUNT REPORT</div><h2>@{report.username}</h2></div><span className="status">{report.status || 'DATA PREVIEW'}</span></div>
-      {report.account && <div className="account-summary">
-        {report.account.profile_image_url ? <img src={report.account.profile_image_url} alt={`${report.username} profile`} referrerPolicy="no-referrer" onError={e=>{const fallback=document.createElement("div");fallback.className="account-avatar-fallback";fallback.textContent=(report.account.name || report.username || "X").slice(0,1).toUpperCase();e.currentTarget.replaceWith(fallback);}} /> : <div className="account-avatar-fallback">{(report.account.name || report.username || "X").slice(0,1).toUpperCase()}</div>}
-        <div><strong>{report.account.name || report.username} {report.account.verified ? '✓' : ''}</strong><p>{report.account.description || 'No public bio provided.'}</p></div>
-      </div>}
-      {report.account && <div className="profile-facts"><article><small>ACCOUNT AGE</small><strong>{report.account.age_days != null ? formatAccountAge(report.account.age_days) : 'Not publicly available'}</strong>{report.account.created_at && <span>Created {new Date(report.account.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })}</span>}</article><article><small>PROFILE LOCATION</small><strong>{report.account.location || 'Not publicly available'}</strong></article></div>}
-      <div className="score-panel"><div><small>{report.score_type === "COMMUNITY_SENTIMENT" ? "COMMUNITY SENTIMENT SCORE" : "COMMUNITY SCORE"}</small><strong>{report.score ?? '—'}<sup>/100</sup></strong><p>{report.summary || 'Verified data will appear as data providers are connected.'}</p></div><div className="score-ring"><span>{report.score ?? '—'}</span></div></div>
-      <div className="metrics">{(report.metrics || []).map(m=><article key={m.label}><small>{m.label}</small><b>{m.value}</b><span>{m.detail}</span></article>)}</div>
-      {report.community_sentiment && <div className="evidence-section"><h3>Community sentiment</h3><p>Based on public replies retrieved from recent posts. Sentiment is estimated with a transparent keyword classifier, not human moderation.</p><div className="metrics"><article><small>POSITIVE</small><b>{report.community_sentiment.positive}</b></article><article><small>NEGATIVE</small><b>{report.community_sentiment.negative}</b></article><article><small>NEUTRAL</small><b>{report.community_sentiment.neutral}</b></article><article><small>UNIQUE RESPONDERS</small><b>{report.community_sentiment.unique_responders}</b></article></div><p className="disclaimer sentiment-note">Automated sentiment estimate · {report.community_sentiment.confidence} confidence · {report.community_sentiment.total} replies reviewed. Sarcasm and context may affect accuracy.</p><div className="reply-list">{report.community_sentiment.replies?.slice(0,5).map((reply,i)=><article className={`reply-card sentiment-${reply.sentiment}`} key={i}><div className="reply-main"><div className="reply-avatar">{reply.avatar_url && <img src={reply.avatar_url} alt={`@${reply.author} profile`} loading="lazy" referrerPolicy="no-referrer" onError={e=>{e.currentTarget.style.display="none";}} />}<span>{(reply.author || "?").slice(0,1).toUpperCase()}</span></div><div className="reply-content"><p className="reply-text">{reply.text}</p><div className="reply-meta"><span className="reply-author">@{reply.author}</span><span className={`sentiment-tag sentiment-tag-${reply.sentiment}`}>{reply.sentiment}</span><a href={reply.post_url} target="_blank" rel="noreferrer">View post ↗</a></div></div></div></article>)}</div></div>}
-      {report.contract_mentions?.length > 0 && <div className="evidence-section"><h3>Contract address mentions</h3><p>Found in recent public posts. Mentions are not proof of token launches or ownership.</p>{report.contract_mentions.map(item=><article className="contract-item" key={item.address}><div className="contract-address">{item.address}</div><div className="contract-meta"><span>{item.chain || 'Unknown chain'}</span><span>{item.verification === 'verified_mint' ? 'VERIFIED TOKEN MINT' : item.verification === 'not_found' ? 'NOT FOUND ON SOLANA' : item.verification === 'account_exists_not_token_mint' ? 'ACCOUNT EXISTS · NOT A TOKEN MINT' : item.verification === 'unavailable' ? 'VERIFICATION UNAVAILABLE' : 'MENTION ONLY'}</span></div>{item.token && <div className="contract-meta"><span>Decimals: {item.token.decimals ?? '—'}</span><span>Supply: {item.token.supply ?? '—'}</span></div>}<div className="contract-links"><a href={item.post_url} target="_blank" rel="noreferrer">VIEW POST ↗</a>{item.explorer_url && <a href={item.explorer_url} target="_blank" rel="noreferrer">SOLANA EXPLORER ↗</a>}</div></article>)}</div>}
-      {report.notices?.map((notice,index)=><p className="notice" key={index}>{notice}</p>)}
-      {report.recent_posts?.length > 0 && <div className="evidence-section"><h3>Public post preview</h3>{report.recent_posts.slice(0,5).map(post=><a className="post-evidence" key={post.id} href={post.url} target="_blank" rel="noreferrer"><span>{post.text}</span><small>{post.metrics.likes} likes · {post.metrics.reposts} reposts · OPEN ON X ↗</small></a>)}</div>}
-      <p className="disclaimer">{report.disclaimer || 'Scores are estimates based on available public evidence, not a guarantee of identity, trustworthiness or token ownership.'}</p>
-    </section>}
-    <section className="features">
-      <div className="section-top"><div><div className="eyebrow">INTELLIGENCE MODULES</div><h2>Beyond the numbers.</h2></div><span>01 — 04</span></div>
-      <div className="feature-grid">
-        <article><label>01 / IDENTITY</label><div className="feature-icon"><Fingerprint size={25} weight="duotone" /></div><h3>Account footprint</h3><p>Account age, public profile signals and activity patterns.</p></article>
-        <article><label>02 / HISTORY</label><div className="feature-icon"><ClockCounterClockwise size={25} weight="duotone" /></div><h3>Username history</h3><p>Previous handles and change frequency, when historical records exist.</p></article>
-        <article><label>03 / ON-CHAIN</label><div className="feature-icon"><Cube size={25} weight="duotone" /></div><h3>Crypto activity</h3><p>Contract addresses, token mentions and verifiable launch evidence.</p></article>
-        <article><label>04 / REPUTATION</label><div className="feature-icon"><UsersThree size={25} weight="duotone" /></div><h3>Reputation score</h3><p>Transparent scoring with evidence, confidence and source links.</p></article>
-      </div>
-    </section>
-    <footer><a className="brand" href="#"><span className="brand-mark">Q</span> SCORE</a><span>PUBLIC DATA. TRACEABLE EVIDENCE.</span><span>© 2026 X SCORE</span></footer>
-  </main></>;
-}
+import React,{useCallback,useEffect,useMemo,useState}from'react';import{createRoot}from'react-dom/client';import{ArrowUpRight,ArrowDownRight,ArrowClockwise,BookmarkSimple,CaretDown,ClockCounterClockwise,Command,Fire,MagnifyingGlass,SlidersHorizontal,X}from'@phosphor-icons/react';import'./style.css';
+const CHAINS=[{id:'8453',name:'Base',mark:'B',tone:'base'},{id:'56',name:'BNB Chain',mark:'B',tone:'bnb'},{id:'143',name:'Monad',mark:'M',tone:'monad'},{id:'130',name:'Unichain',mark:'U',tone:'uni'}],pick=(o,k,f=null)=>{for(const x of k)if(o?.[x]!=null&&o[x]!=='')return o[x];return f},num=v=>v==null||v===''?null:Number.isFinite(Number(v))?Number(v):null;
+function cash(v){let n=num(v);if(n===null)return'—';let a=Math.abs(n);return'$'+(a>=1e9?(n/1e9).toFixed(2)+'B':a>=1e6?(n/1e6).toFixed(2)+'M':a>=1e3?(n/1e3).toFixed(1)+'K':a>=1?n.toLocaleString('en-US',{maximumFractionDigits:2}):n.toLocaleString('en-US',{maximumSignificantDigits:3}))}
+function pct(v){let n=num(v);return n===null?'—':(n>0?'+':'')+n.toFixed(2)+'%'}function ago(v){if(!v)return'Recently';let t=typeof v==='number'?v*(v<1e12?1000:1):Date.parse(v);if(!Number.isFinite(t))return'Recently';let m=Math.max(0,Math.floor((Date.now()-t)/6e4));return m<60?m+'m ago':m<1440?Math.floor(m/60)+'h ago':Math.floor(m/1440)+'d ago'}
+function norm(r,i=0){let t=r?.token||r?.tokenData||r||{},m=r?.market||r?.marketData||r?.poolMarketData||t?.market||{},address=pick(t,['tokenAddress','address','contractAddress','token_address'],pick(r,['tokenAddress','address','contractAddress'],'')),symbol=pick(t,['symbol','ticker'],pick(r,['symbol','ticker'],'TOKEN'));return{id:address||symbol+i,address,symbol,name:pick(t,['name'],pick(r,['name'],symbol)),image:pick(t,['imgUrl','imageUrl','image_url','image','logoURI','logo'],pick(r,['imgUrl','imageUrl','image_url','image','logoURI','logo'],'')),price:pick(m,['priceUsd','priceUSD','price','tokenPrice'],pick(r,['priceUsd','priceUSD','price'],pick(t,['priceUsd','price'],null))),change:pick(m,['priceChange24h','priceChange24hPercent','change24h','change24hPercent'],pick(r,['priceChange24h','priceChange24hPercent','change24h'],null)),volume:pick(m,['volume24h','volume24hUsd','volumeUSD24h','volume'],pick(r,['volume24h','volume24hUsd','volumeUSD24h'],null)),liquidity:pick(m,['liquidity','liquidityUsd','liquidityUSD'],pick(r,['liquidity','liquidityUsd'],null)),cap:pick(m,['marketCap','marketCapUsd','fdv','fdvUsd'],pick(r,['marketCap','marketCapUsd','fdv'],null)),deployed:pick(t,['deployedAt','createdAt','timestamp'],pick(r,['deployedAt','createdAt','timestamp'],null)),chainId:String(pick(t,['chainId','chain_id'],pick(r,['chainId','chain_id'],'8453')))}}
+function list(p){if(Array.isArray(p))return p;for(let k of['tokens','results','items','data','trending','pools']){if(Array.isArray(p?.[k]))return p[k];if(Array.isArray(p?.data?.[k]))return p.data[k]}return[]}
+function Mark({t,size=''}){return <span className={'token-mark '+size}>{t.image?<img src={t.image} alt="" loading="lazy" onError={e=>e.currentTarget.style.display='none'}/>:<span>{(t.symbol||'?')[0]}</span>}</span>}
+function App(){const[chain,setChain]=useState('8453'),[tab,setTab]=useState('trending'),[trend,setTrend]=useState([]),[latest,setLatest]=useState([]),[watch,setWatch]=useState(()=>{try{return JSON.parse(localStorage.getItem('cw-watch')||'[]')}catch{return[]}}),[query,setQuery]=useState(''),[results,setResults]=useState([]),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[searching,setSearching]=useState(false),[error,setError]=useState(''),[updated,setUpdated]=useState(null),[selected,setSelected]=useState(null);
+const load=useCallback(async quiet=>{quiet?setBusy(true):setLoading(true);setError('');try{let r=await fetch('/api/dashboard?chainId='+chain),d=await r.json();if(!r.ok)throw Error(d.error||'Clanker feed unavailable');setTrend(list(d.trending).map(norm));setLatest(list(d.latest).map(norm));setUpdated(d.updatedAt||new Date().toISOString())}catch(e){setError(e.message)}finally{setLoading(false);setBusy(false)}},[chain]);useEffect(()=>{load(false)},[load]);useEffect(()=>{let t=setInterval(()=>load(true),60000);return()=>clearInterval(t)},[load]);useEffect(()=>{localStorage.setItem('cw-watch',JSON.stringify(watch))},[watch]);
+const search=async e=>{e.preventDefault();if(!query.trim())return;setSearching(true);setError('');try{let r=await fetch('/api/search?q='+encodeURIComponent(query.trim())+'&chainId='+chain),d=await r.json();if(!r.ok)throw Error(d.error||'Search unavailable');setResults(list(d).map(norm));setTab('search')}catch(e){setError(e.message)}finally{setSearching(false)}};
+const toggle=t=>setWatch(a=>a.some(x=>x.address===t.address)?a.filter(x=>x.address!==t.address):[...a,{address:t.address,symbol:t.symbol,name:t.name,image:t.image,chainId:t.chainId}]),saved=t=>watch.some(x=>x.address&&x.address.toLowerCase()===t.address?.toLowerCase()),ci=CHAINS.find(x=>x.id===chain)||CHAINS[0],active=useMemo(()=>tab==='latest'?latest:tab==='search'?results:tab==='watchlist'?trend.concat(latest).filter((t,i,a)=>saved(t)&&a.findIndex(x=>x.address===t.address)===i):trend,[tab,trend,latest,results,watch]),heading=tab==='latest'?'Freshly deployed':tab==='watchlist'?'Your watchlist':tab==='search'?'Search results':'Trending on Clanker',featured=trend[0];
+const open=async t=>{setSelected(t);if(!t.address)return;try{let r=await fetch('/api/token/'+encodeURIComponent(t.address)+'?chainId='+chain),d=await r.json();if(r.ok)setSelected(c=>c?.address===t.address?{...c,detail:d}:c)}catch{}};
+return <div className="app-shell"><aside className="rail"><a className="brand" href="#"><span className="brand-symbol"><i/><i/><i/></span><span>clank<span className="brand-light">widget</span></span></a><div className="rail-caption">WORKSPACE</div><button className={'rail-link '+(tab==='trending'?'active':'')} onClick={()=>setTab('trending')}><Fire weight="fill"/><span>Trending</span><kbd>01</kbd></button><button className={'rail-link '+(tab==='latest'?'active':'')} onClick={()=>setTab('latest')}><ClockCounterClockwise/><span>New launches</span></button><button className={'rail-link '+(tab==='watchlist'?'active':'')} onClick={()=>setTab('watchlist')}><BookmarkSimple/><span>Watchlist</span><b>{watch.length}</b></button><div className="rail-bottom"><div className="rail-caption">YOUR DEVICES</div><div className="device-teaser"><div className="device-icon">▣</div><div><strong>Widget studio</strong><span>Coming soon</span></div><span className="soon">SOON</span></div><div className="rail-foot"><i className="live-dot"/> PUBLIC CLANKER DATA</div></div></aside>
+<main className="main"><header className="topbar"><div className="breadcrumb">MARKET DESK <span>/</span> <strong>{ci.name.toUpperCase()}</strong></div><div className="top-actions"><label className="chain-select"><span className={'chain-badge '+ci.tone}>{ci.mark}</span><select value={chain} onChange={e=>setChain(e.target.value)}>{CHAINS.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select><CaretDown size={12}/></label><button className="icon-button" onClick={()=>load(true)} disabled={busy}><ArrowClockwise className={busy?'spin':''}/></button><a className="clanker-link" href="https://www.clanker.world/" target="_blank" rel="noreferrer">CLANKER.WORLD ↗</a></div></header>
+<section className="intro-row"><div><div className="eyebrow"><i className="live-dot"/> ONCHAIN PULSE <span>·</span> {ci.name.toUpperCase()}</div><h1>Find your next<br/><em>signal.</em></h1><p className="intro-copy">A sharper view of the Clanker ecosystem.<br/>Discover launches, follow tokens, stay in the flow.</p></div><div className="intro-aside"><div className="orbit orbit-one"/><div className="orbit orbit-two"/><div className="orbit-core">cw</div><span className="orbit-label">THE CLANKER<br/>RADAR</span><span className="orbit-coord">LIVE / PUBLIC<br/>MARKET INDEX</span></div></section>
+<section className="search-row"><form className="search-box" onSubmit={search}><MagnifyingGlass size={18}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search token, ticker or contract address…"/>{query&&<button type="button" className="clear-search" onClick={()=>{setQuery('');setResults([]);if(tab==='search')setTab('trending')}}><X size={15}/></button>}<button className="search-submit" disabled={searching}>{searching?'SEARCHING':'SEARCH'} ↗</button></form><div className="search-hint"><Command size={12}/> PUBLIC INDEX <span>·</span> NO API KEY</div></section>
+<section className="market-strip"><div className="strip-label"><i className="live-dot"/> MARKET SNAPSHOT</div><div className="strip-stat"><span>TRACKED IN VIEW</span><strong>{loading?'—':trend.length+latest.length}</strong></div><div className="strip-stat"><span>WATCHLIST</span><strong>{String(watch.length).padStart(2,'0')}</strong></div><div className="strip-stat"><span>LAST SYNC</span><strong>{updated?ago(updated):'—'}</strong></div><div className="strip-source">SOURCE <b>CLANKER API</b></div></section>
+{featured&&tab==='trending'&&<section className="feature-stage"><div className="feature-copy"><div className="feature-kicker"><span className="rank-mark">01</span> RADAR PICK <i/></div><div className="feature-token"><Mark t={featured} size="large"/><div><span>TOP TRENDING</span><h2>{featured.name}</h2><strong>{'$'}{featured.symbol}</strong></div></div><div className="feature-price">{cash(featured.price)} <span className={num(featured.change)<0?'negative':'positive'}>{pct(featured.change)} ↗</span></div><p>Leading the current Clanker trending feed. Explore its market snapshot and on-chain links.</p><div className="feature-actions"><button onClick={()=>open(featured)}>EXPLORE TOKEN ↗</button><button className={'watch-feature '+(saved(featured)?'saved':'')} onClick={()=>toggle(featured)}><BookmarkSimple weight={saved(featured)?'fill':'regular'}/>{saved(featured)?'SAVED':'SAVE'}</button></div></div><div className="feature-art"><div className="art-grid"/><div className="art-halo"/><div className="art-orbit orbit-a"/><div className="art-orbit orbit-b"/><div className="art-token"><Mark t={featured} size="hero"/></div><span className="art-cross cross-a">+</span><span className="art-cross cross-b">+</span><span className="art-coord">CW / 001<br/>LIVE FEED</span><div className="art-bottom"><span>CLANKER RADAR</span><span>01 — {ci.name.toUpperCase()}</span></div></div></section>}
+<section className="list-section"><div className="list-heading"><div><div className="eyebrow">{tab==='watchlist'?'PERSONAL TRACKER':tab==='latest'?'JUST ARRIVED':tab==='search'?'INDEX LOOKUP':'LIVE ECOSYSTEM'}</div><h2>{heading}<span className="heading-count">{String(active.length).padStart(2,'0')}</span></h2></div><div className="list-tools"><span className="sort-label"><SlidersHorizontal size={13}/> {tab==='latest'?'NEWEST FIRST':'CLANKER RANKING'}</span><button onClick={()=>load(true)} className="refresh-text"><ArrowClockwise size={14}/> REFRESH</button></div></div>{error&&<div className="error-banner"><span>{error}</span><button onClick={()=>load(true)}>RETRY</button></div>}{loading&&<div className="loading-state"><span className="loader-mark"><i/><i/><i/></span>SYNCING CLANKER FEED</div>}{!loading&&!active.length&&<div className="empty-state"><span>∅</span><h3>{tab==='watchlist'?'Nothing pinned yet.':'No tokens in this view.'}</h3><p>{tab==='watchlist'?'Save a token with the bookmark icon and it will live here.':'Try another network or search by token name or address.'}</p></div>}{!!active.length&&<div className="token-table"><div className="table-head"><span>ASSET / PROJECT</span><span>PRICE</span><span>24H CHANGE</span><span>VOLUME 24H</span><span>LIQUIDITY</span><span/></div>{active.slice(0,24).map((t,i)=><article className="token-row" key={t.id} onClick={()=>open(t)} role="button" tabIndex="0" onKeyDown={e=>e.key==='Enter'&&open(t)}><div className="asset-cell"><span className="row-index">{String(i+1).padStart(2,'0')}</span><Mark t={t}/><div className="asset-name"><strong>{t.name}</strong><span>{t.symbol} · {t.address?t.address.slice(0,6)+'…'+t.address.slice(-4):'CLANKER ASSET'}</span></div></div><div className="numeric-cell price-cell">{cash(t.price)}</div><div className={'numeric-cell change-cell '+(num(t.change)<0?'negative':num(t.change)>0?'positive':'')}>{pct(t.change)} {num(t.change)!==null?(num(t.change)<0?<ArrowDownRight size={13}/>:<ArrowUpRight size={13}/>):null}</div><div className="numeric-cell">{cash(t.volume)}</div><div className="numeric-cell">{cash(t.liquidity)}</div><div className="row-actions"><button className={'bookmark-button '+(saved(t)?'saved':'')} onClick={e=>{e.stopPropagation();toggle(t)}}><BookmarkSimple weight={saved(t)?'fill':'regular'}/></button><ArrowUpRight className="row-open" size={15}/></div></article>)}</div>}<div className="table-foot"><span>DATA PROVIDED BY CLANKER.WORLD PUBLIC API</span><span>REFRESH CYCLE · 60 SEC</span></div></section>
+<footer className="footer"><a className="brand" href="#"><span className="brand-symbol"><i/><i/><i/></span><span>clank<span className="brand-light">widget</span></span></a><span>BUILT FOR THE CLANKER ECOSYSTEM</span><a href="https://github.com/Balgood/Quantum-Zero">SOURCE ↗</a><span>© 2026</span></footer></main>
+{selected&&<div className="modal-backdrop" onClick={()=>setSelected(null)}><section className="token-modal" onClick={e=>e.stopPropagation()}><button className="modal-close" onClick={()=>setSelected(null)}><X size={18}/></button><div className="modal-kicker">TOKEN INTELLIGENCE / {ci.name.toUpperCase()}</div><div className="modal-identity"><Mark t={selected} size="large"/><div><h2>{selected.name}</h2><span>{'$'}{selected.symbol}</span></div></div><div className="modal-price">{cash(selected.price)} <span className={num(selected.change)<0?'negative':'positive'}>{pct(selected.change)}</span></div><div className="modal-metrics"><div><span>MARKET CAP</span><b>{cash(selected.cap)}</b></div><div><span>24H VOLUME</span><b>{cash(selected.volume)}</b></div><div><span>LIQUIDITY</span><b>{cash(selected.liquidity)}</b></div><div><span>DEPLOYED</span><b>{ago(selected.deployed)}</b></div></div><div className="modal-address"><span>CONTRACT ADDRESS</span><code>{selected.address||'Not provided by API'}</code><button onClick={()=>selected.address&&navigator.clipboard?.writeText(selected.address)}><Command size={14}/> COPY</button></div><div className="modal-actions"><button onClick={()=>toggle(selected)}><BookmarkSimple/> {saved(selected)?'REMOVE FROM WATCHLIST':'ADD TO WATCHLIST'}</button>{selected.address&&<a href={'https://www.clanker.world/clanker/'+selected.address} target="_blank" rel="noreferrer">OPEN ON CLANKER ↗</a>}</div><p className="modal-note">Market values are shown as supplied by Clanker. Missing values are not estimated.</p></section></div>}</div>}
 createRoot(document.getElementById('root')).render(<App/>);
