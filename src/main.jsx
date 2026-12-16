@@ -73,8 +73,15 @@ function App() {
     </section>
     {report && <section className="report">
       <div className="report-head"><div><div className="eyebrow">ACCOUNT REPORT</div><h2>@{report.username}</h2></div><span className="status">{report.status || 'DATA PREVIEW'}</span></div>
-      <div className="score-panel"><div><small>OVERALL X SCORE</small><strong>{report.score ?? '—'}<sup>/100</sup></strong><p>{report.summary || 'Verified data will appear as data providers are connected.'}</p></div><div className="score-ring"><span>{report.score ?? '—'}</span></div></div>
+      {report.account && <div className="account-summary">
+        {report.account.profile_image_url && <img src={report.account.profile_image_url} alt="" />}
+        <div><strong>{report.account.name || report.username} {report.account.verified ? '✓' : ''}</strong><p>{report.account.description || 'No public bio provided.'}</p></div>
+      </div>}
+      <div className="score-panel"><div><small>PRELIMINARY X SIGNAL SCORE</small><strong>{report.score ?? '—'}<sup>/100</sup></strong><p>{report.summary || 'Verified data will appear as data providers are connected.'}</p></div><div className="score-ring"><span>{report.score ?? '—'}</span></div></div>
       <div className="metrics">{(report.metrics || []).map(m=><article key={m.label}><small>{m.label}</small><b>{m.value}</b><span>{m.detail}</span></article>)}</div>
+      {report.contract_mentions?.length > 0 && <div className="evidence-section"><h3>Contract address mentions</h3><p>Found in recent public posts. Mentions are not proof of token launches or ownership.</p>{report.contract_mentions.map(item=><a key={item.address} href={item.post_url} target="_blank" rel="noreferrer">{item.address} <span>VIEW POST ↗</span></a>)}</div>}
+      {report.notices?.map((notice,index)=><p className="notice" key={index}>{notice}</p>)}
+      {report.recent_posts?.length > 0 && <div className="evidence-section"><h3>Recent public posts</h3>{report.recent_posts.slice(0,5).map(post=><a className="post-evidence" key={post.id} href={post.url} target="_blank" rel="noreferrer"><span>{post.text}</span><small>{post.metrics.likes} likes · {post.metrics.reposts} reposts · OPEN ON X ↗</small></a>)}</div>}
       <p className="disclaimer">{report.disclaimer || 'Scores are estimates based on available public evidence, not a guarantee of identity, trustworthiness or token ownership.'}</p>
     </section>}
     <section className="features">
