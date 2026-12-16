@@ -2,18 +2,70 @@ export async function onRequest(context) {
     const { request, env } = context;
     const url = new URL(request.url);
     if (url.pathname === "/api/health") {
-      return json({ ok: true, service: "x-score-checker", provider: "x-api-v2", configured: Boolean(env.X_API_BEARER_TOKEN) });
+      return json({ ok: true, service: "quantum-zero", provider: "x-oembed + optional-x-api", configured: Boolean(env.X_API_BEARER_TOKEN), free_mode: true });
     }
 
     if (url.pathname === "/api/analyze" && request.method === "GET") {
-      const username = (url.searchParams.get("username") || "").replace(/^@/, "").trim();
-      if (!/^[A-Za-z0-9_]{1,15}$/.test(username)) return json({ error: "Invalid X username." }, 400);
+      const input = (url.searchParams.get("username") || "").trim();
+      const postUrl = normalizePostUrl(input);
+      if (postUrl) {
+        try {
+          const endpoint = new URL("https://publish.x.com/oembed");
+          endpoint.searchParams.set("url", postUrl);
+          endpoint.searchParams.set("omit_script", "true");
+          endpoint.searchParams.set("dnt", "true");
+          const response = await fetch(endpoint.toString(), {
+            headers: { Accept: "application/json" },
+            signal: AbortSignal.timeout(10000)
+          });
+          if (!response.ok) return json({ error: "X could not provide an embed for this public post. It may be unavailable, protected, or deleted." }, response.status === 404 ? 404 : 502);
+          const embed = await response.json();
+          const postText = stripHtml(embed.html || "");
+          const handle = (embed.author_url || "").match(/x\.com\/([^/?#]+)/i)?.[1] || "";
+          return json({
+            username: handle || "public-post",
+            status: "PUBLIC POST PREVIEW",
+            score: null,
+            summary: "Free public-post preview using X's oEmbed publishing endpoint. This does not represent a full account analysis.",
+            account: {
+              name: embed.author_name || "",
+              description: "",
+              profile_image_url: "",
+              verified: false,
+              created_at: null,
+              age_days: null,
+              followers: null,
+              following: null,
+              posts_total: null
+            },
+            metrics: [],
+            recent_posts: [{
+              id: postUrl.match(/status\/(\d+)/)?.[1] || "",
+              text: postText,
+              created_at: null,
+              url: postUrl,
+              metrics: { likes: null, replies: null, reposts: null, quotes: null }
+            }],
+            contract_mentions: findContracts(postText, postUrl),
+            notices: ["X oEmbed only returns public embed information. Followers, account age, full timeline, engagement metrics and username history are not available in this free mode."],
+            disclaimer: "This preview uses X's public embed endpoint. A contract address appearing in a post is only a mention and does not prove deployment, ownership, endorsement or token launch."
+          });
+        } catch (error) {
+          return json({ error: error?.name === "TimeoutError" ? "X embed request timed out. Please try again." : "Could not retrieve this public X post." }, 502);
+        }
+      }
+
+      const username = input.replace(/^@/, "");
+      if (!/^[A-Za-z0-9_]{1,15}$/.test(username)) {
+        return json({ error: "Enter an X username or paste a public X post URL." }, 400);
+      }
       if (!env.X_API_BEARER_TOKEN) {
         return json({
-          error: "X API is not configured. Add X_API_BEARER_TOKEN as a Cloudflare Worker secret.",
-          setup_required: true,
+          error: "Full profile analysis requires an X API plan. For the free option, paste a public X post URL instead.",
+          setup_required: false,
+          free_mode_available: true,
           username
-        }, 503);
+        }, 402);
       }
 
       try {
@@ -22,7 +74,6 @@ export async function onRequest(context) {
           env.X_API_BEARER_TOKEN
         );
         if (!profileResponse.ok) return xError(profileResponse);
-
         const profilePayload = await profileResponse.json();
         const user = profilePayload.data;
         if (!user) return json({ error: "X did not return a public user profile for that username." }, 404);
@@ -38,115 +89,60 @@ export async function onRequest(context) {
           const timelinePayload = await timelineResponse.json();
           posts = Array.isArray(timelinePayload.data) ? timelinePayload.data : [];
         } else {
-          postsNotice = timelineResponse.status === 403 || timelineResponse.status === 402
-            ? "X account lookup succeeded, but your API access level does not allow reading recent posts."
+          postsNotice = timelineResponse.status === 402 || timelineResponse.status === 403
+            ? "X API credits or access do not permit reading recent posts. Paste a public post URL to use free preview mode."
             : "Recent posts could not be retrieved from X.";
         }
 
         const metrics = user.public_metrics || {};
-        const now = Date.now();
         const createdAt = user.created_at ? new Date(user.created_at) : null;
-        const ageDays = createdAt && !Number.isNaN(createdAt.getTime())
-          ? Math.max(0, Math.floor((now - createdAt.getTime()) / 86400000))
-          : null;
-        const followerCount = Number(metrics.followers_count || 0);
-        const followingCount = Number(metrics.following_count || 0);
+        const ageDays = createdAt && !Number.isNaN(createdAt.getTime()) ? Math.max(0, Math.floor((Date.now() - createdAt.getTime()) / 86400000)) : null;
+        const followers = Number(metrics.followers_count || 0);
+        const following = Number(metrics.following_count || 0);
         const postCount = Number(metrics.tweet_count || 0);
         const engagementValues = posts.map(post => {
           const p = post.public_metrics || {};
-          return Number(p.like_count || 0) + Number(p.reply_count || 0) +
-            Number(p.retweet_count || 0) + Number(p.quote_count || 0);
+          return Number(p.like_count || 0) + Number(p.reply_count || 0) + Number(p.retweet_count || 0) + Number(p.quote_count || 0);
         });
-        const averageEngagement = engagementValues.length
-          ? engagementValues.reduce((sum, value) => sum + value, 0) / engagementValues.length
-          : null;
-        const engagementRate = averageEngagement !== null && followerCount > 0
-          ? (averageEngagement / followerCount) * 100
-          : null;
-
+        const averageEngagement = engagementValues.length ? engagementValues.reduce((a,b)=>a+b,0) / engagementValues.length : null;
+        const engagementRate = averageEngagement !== null && followers > 0 ? averageEngagement / followers * 100 : null;
         const contracts = [];
-        const seenContracts = new Set();
+        const seen = new Set();
         for (const post of posts) {
-          const matches = (post.text || "").match(/\b0x[a-fA-F0-9]{40}\b/g) || [];
-          for (const address of matches) {
-            const normalized = address.toLowerCase();
-            if (seenContracts.has(normalized)) continue;
-            seenContracts.add(normalized);
-            contracts.push({
-              address,
-              post_url: `https://x.com/${encodeURIComponent(user.username)}/status/${post.id}`,
-              post_date: post.created_at || null,
-              evidence_type: "public_post_mention",
-              confidence: "mention_only"
-            });
+          for (const address of ((post.text || "").match(/\b0x[a-fA-F0-9]{40}\b/g) || [])) {
+            if (seen.has(address.toLowerCase())) continue;
+            seen.add(address.toLowerCase());
+            contracts.push({ address, post_url: `https://x.com/${encodeURIComponent(user.username)}/status/${post.id}`, post_date: post.created_at || null, evidence_type: "public_post_mention", confidence: "mention_only" });
           }
         }
-
-        const ageSignal = ageDays === null ? 0 : Math.min(25, (ageDays / 365) * 25);
-        const activitySignal = Math.min(25, (postCount / 2000) * 25);
-        const engagementSignal = engagementRate === null ? 0 : Math.min(25, Math.log10(1 + engagementRate) * 12);
-        const audienceSignal = Math.min(25, Math.log10(1 + followerCount) * 5);
-        const availableSignals = [
-          ageDays !== null,
-          Number.isFinite(postCount),
-          engagementRate !== null,
-          Number.isFinite(followerCount)
-        ].filter(Boolean).length;
-        const score = availableSignals
-          ? Math.round((ageSignal + activitySignal + engagementSignal + audienceSignal) / 100 * 100)
-          : null;
-
-        const recentPosts = posts.slice(0, 10).map(post => {
+        const score = Math.round(
+          Math.min(25, (ageDays || 0) / 365 * 25) +
+          Math.min(25, postCount / 2000 * 25) +
+          (engagementRate === null ? 0 : Math.min(25, Math.log10(1 + engagementRate) * 12)) +
+          Math.min(25, Math.log10(1 + followers) * 5)
+        );
+        const recentPosts = posts.slice(0,10).map(post => {
           const p = post.public_metrics || {};
-          return {
-            id: post.id,
-            text: post.text || "",
-            created_at: post.created_at || null,
-            url: `https://x.com/${encodeURIComponent(user.username)}/status/${post.id}`,
-            metrics: {
-              likes: p.like_count || 0,
-              replies: p.reply_count || 0,
-              reposts: p.retweet_count || 0,
-              quotes: p.quote_count || 0
-            }
-          };
+          return { id: post.id, text: post.text || "", created_at: post.created_at || null, url: `https://x.com/${encodeURIComponent(user.username)}/status/${post.id}`, metrics: { likes:p.like_count||0, replies:p.reply_count||0, reposts:p.retweet_count||0, quotes:p.quote_count||0 } };
         });
-
         return json({
-          username: user.username,
-          status: postsNotice ? "PARTIAL LIVE DATA" : "LIVE X DATA",
-          score,
-          summary: "A preliminary signal score based on public account age, audience size, posting volume and recent engagement. It is not a credibility or identity verification.",
-          account: {
-            id: user.id,
-            name: user.name,
-            description: user.description || "",
-            location: user.location || "",
-            profile_image_url: user.profile_image_url || "",
-            verified: Boolean(user.verified),
-            created_at: user.created_at || null,
-            age_days: ageDays,
-            followers: followerCount,
-            following: followingCount,
-            posts_total: postCount,
-            listed_count: metrics.listed_count || 0
-          },
+          username: user.username, status: postsNotice ? "PARTIAL LIVE DATA" : "LIVE X DATA", score,
+          summary: "A preliminary signal score based on public account age, audience size, posting volume and recent engagement. It is not identity verification.",
+          account: { id:user.id, name:user.name, description:user.description||"", location:user.location||"", profile_image_url:user.profile_image_url||"", verified:Boolean(user.verified), created_at:user.created_at||null, age_days:ageDays, followers, following, posts_total:postCount, listed_count:metrics.listed_count||0 },
           metrics: [
-            { label: "FOLLOWERS", value: compact(followerCount), detail: followerCount.toLocaleString("en-US") + " public followers" },
-            { label: "FOLLOWING", value: compact(followingCount), detail: followingCount.toLocaleString("en-US") + " accounts" },
-            { label: "ACCOUNT AGE", value: ageDays === null ? "—" : ageDays >= 365 ? (ageDays / 365).toFixed(1) + "y" : ageDays + "d", detail: createdAt ? "Since " + createdAt.toISOString().slice(0, 10) : "Creation date unavailable" },
-            { label: "AVG. ENGAGEMENT", value: averageEngagement === null ? "—" : compact(Math.round(averageEngagement)), detail: engagementRate === null ? "No recent posts or follower baseline" : engagementRate.toFixed(3) + "% of followers per recent post" }
+            { label:"FOLLOWERS", value:compact(followers), detail:followers.toLocaleString("en-US")+" public followers" },
+            { label:"FOLLOWING", value:compact(following), detail:following.toLocaleString("en-US")+" accounts" },
+            { label:"ACCOUNT AGE", value:ageDays===null?"—":ageDays>=365?(ageDays/365).toFixed(1)+"y":ageDays+"d", detail:createdAt?"Since "+createdAt.toISOString().slice(0,10):"Creation date unavailable" },
+            { label:"AVG. ENGAGEMENT", value:averageEngagement===null?"—":compact(Math.round(averageEngagement)), detail:engagementRate===null?"No recent posts or follower baseline":engagementRate.toFixed(3)+"% of followers per recent post" }
           ],
-          recent_posts: recentPosts,
-          contract_mentions: contracts,
-          notices: [postsNotice, "Contract addresses are classified as public post mentions only. A mention does not prove deployment, ownership, endorsement or token launch."].filter(Boolean),
-          disclaimer: "Preliminary public-data signal score, not a fraud verdict or identity guarantee. Recent-post coverage depends on your X API access tier. Historical username changes are not provided by this endpoint."
+          recent_posts:recentPosts, contract_mentions:contracts,
+          notices:[postsNotice,"Contract addresses are classified as public post mentions only. A mention does not prove deployment, ownership, endorsement or token launch."].filter(Boolean),
+          disclaimer:"Preliminary public-data signal score, not a fraud verdict or identity guarantee. Historical username changes are not provided by this endpoint."
         });
       } catch (error) {
-        return json({ error: error && error.message ? error.message : "Unexpected X API request failure." }, 502);
+        return json({ error: error?.message || "Unexpected X API request failure." }, 502);
       }
     }
-
     return json({ error: "API route not found." }, 404);
 }
 
@@ -176,4 +172,30 @@ function json(data, status = 200) {
     status,
     headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" }
   });
+}
+
+
+function normalizePostUrl(input) {
+  try {
+    const url = new URL(input);
+    if (!["x.com", "www.x.com", "twitter.com", "www.twitter.com"].includes(url.hostname.toLowerCase())) return null;
+    if (!/^\/(?:[^/]+)\/status\/\d+/.test(url.pathname)) return null;
+    return `https://x.com${url.pathname}`;
+  } catch {
+    return null;
+  }
+}
+
+function stripHtml(html) {
+  return html.replace(/<br\s*\/?\s*>/gi, "\\n")
+    .replace(/<[^>]*>/g, "")
+    .replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").trim();
+}
+
+function findContracts(text, postUrl) {
+  const matches = text.match(/\b0x[a-fA-F0-9]{40}\b/g) || [];
+  return [...new Set(matches.map(value => value.toLowerCase()))].map(address => ({
+    address, post_url: postUrl, post_date: null, evidence_type: "public_post_mention", confidence: "mention_only"
+  }));
 }
