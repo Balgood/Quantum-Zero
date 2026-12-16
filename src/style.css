@@ -287,3 +287,13 @@ html,body,#root,.shell,.report,.hero,.features,.account-summary,.score-panel,.ev
 @media (max-width: 520px) {
   .last-location { align-items: flex-start; flex-direction: column; }
 }
+
+
+/* Profile identity for each public community reply */
+.reply-main{display:flex;align-items:flex-start;gap:12px;min-width:0}
+.reply-avatar{position:relative;display:grid;place-items:center;flex:0 0 38px;width:38px;height:38px;border:1px solid #3b3548;border-radius:50%;overflow:hidden;background:#20202a;color:#c8b7ff;font-size:13px;font-weight:750}
+.reply-avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%;z-index:1}
+.reply-content{flex:1;min-width:0}
+.reply-content .reply-text{margin-top:1px}
+.reply-content .reply-meta{margin-top:9px}
+@media(max-width:520px){.reply-avatar{flex-basis:34px;width:34px;height:34px}}
