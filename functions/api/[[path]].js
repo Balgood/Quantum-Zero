@@ -137,7 +137,7 @@ async function analyzeCommunityReplies(username, posts, mirrors) {
   for (const post of posts.slice(0, 3)) {
     const id = String(post.id || "").match(/\d{5,}/)?.[0];
     if (!id) continue;
-    for (const mirror of mirrors) {
+    for (const mirror of mirrors.slice(0, 2)) {
       try {
         const response = await fetch(`${mirror}/${encodeURIComponent(username)}/status/${id}`, {
           headers: { "Accept": "text/html,application/xhtml+xml", "User-Agent": "Mozilla/5.0 (compatible; QuantumZero/1.0)" },
@@ -173,7 +173,7 @@ async function analyzeCommunityReplies(username, posts, mirrors) {
   let score = null;
   if (collected.length >= 3 && classified > 0) {
     const breadth = Math.min(100, uniqueAuthors / Math.max(3, collected.length * 0.65) * 100);
-    const coverage = Math.min(100, new Set(collected.map(x => x.post_url)).size / Math.max(1, Math.min(posts.length, 8)) * 100);
+    const coverage = Math.min(100, new Set(collected.map(x => x.post_url)).size / Math.max(1, Math.min(posts.length, 3)) * 100);
     const rawScore = positiveRatio * 0.60 + breadth * 0.25 + coverage * 0.15;
     score = Math.max(0, Math.min(100, Math.round(rawScore)));
   }
