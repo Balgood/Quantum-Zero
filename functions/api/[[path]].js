@@ -41,43 +41,58 @@ async function analyzePublicUsername(username) {
     "https://xitter.gq"
   ];
   let lastStatus = 0;
+  const readableFeeds = [];
 
-  for (const mirror of mirrors.slice(0, 2)) {
+  // Probe mirrors in small concurrent batches so one blocked instance does not
+  // prevent trying the rest, without sending requests to every mirror at once.
+  for (let i = 0; i < mirrors.length; i += 3) {
+    const batch = await Promise.all(mirrors.slice(i, i + 3).map(async mirror => {
+      try {
+        const response = await fetch(`${mirror}/${encodeURIComponent(username)}/rss`, {
+          headers: {
+            "Accept": "application/rss+xml, application/atom+xml, application/xml, text/xml;q=0.9, */*;q=0.8",
+            "User-Agent": "Mozilla/5.0 (compatible; QuantumZero/1.0; +https://quantum-zero.pages.dev)"
+          },
+          signal: AbortSignal.timeout(3500)
+        });
+        lastStatus = response.status || lastStatus;
+        if (!response.ok) return null;
+        const xml = await response.text();
+        if (!/<(?:rss|feed|channel)\\b/i.test(xml) || !/<(?:item|entry)\\b/i.test(xml)) return null;
+        return { mirror, xml };
+      } catch {
+        return null;
+      }
+    }));
+    readableFeeds.push(...batch.filter(Boolean));
+    if (readableFeeds.length) break;
+  }
+
+  for (const feed of readableFeeds) {
     try {
-      const response = await fetch(`${mirror}/${encodeURIComponent(username)}/rss`, {
-        headers: {
-          "Accept": "application/rss+xml, application/xml, text/xml;q=0.9, */*;q=0.8",
-          "User-Agent": "Mozilla/5.0 (compatible; QuantumZero/1.0; +https://quantum-zero.pages.dev)"
-        },
-        signal: AbortSignal.timeout(4500)
-      });
-      lastStatus = response.status;
-      if (!response.ok) continue;
-      const xml = await response.text();
-      if (!/<(?:rss|feed|channel)\b/i.test(xml) || !/<item\b/i.test(xml)) continue;
-
-      const channel = xml.match(/<channel\b[^>]*>([\s\S]*?)<item\b/i)?.[1] || xml;
+      const { xml } = feed;
+      const channel = xml.match(/<channel\\b[^>]*>([\\s\\S]*?)<(?:item|entry)\\b/i)?.[1] || xml;
       const title = xmlTag(channel, "title") || username;
-      const description = xmlTag(channel, "description");
-      const items = [...xml.matchAll(/<item\b[^>]*>([\s\S]*?)<\/item>/gi)].slice(0, 20).map((match, itemIndex) => {
-        const item = match[1];
-        const link = xmlTag(item, "link");
-        const guid = xmlTag(item, "guid");
+      const description = xmlTag(channel, "description") || xmlTag(channel, "subtitle");
+      const entries = [...xml.matchAll(/<(item|entry)\\b[^>]*>([\\s\\S]*?)<\\/\\1>/gi)].slice(0, 20);
+      const items = entries.map((match, itemIndex) => {
+        const item = match[2];
+        const atomLink = item.match(/<link\\b[^>]*href=["']([^"']+)["'][^>]*\\/?\\s*>/i)?.[1] || "";
+        const link = xmlTag(item, "link") || atomLink;
+        const guid = xmlTag(item, "guid") || xmlTag(item, "id");
         const rawTitle = xmlTag(item, "title");
-        const rawDescription = xmlTag(item, "description");
-        const text = stripHtml(rawDescription || rawTitle || "");
+        const rawDescription = xmlTag(item, "description") || xmlTag(item, "content") || xmlTag(item, "summary");
+        const postText = stripHtml(rawDescription || rawTitle || "");
         const postUrl = normalizePublicPostLink(link || guid, username);
-        const id = (postUrl.match(/status\/(\d+)/) || [])[1] || guid || link || String(itemIndex);
+        const id = (postUrl.match(/status\\/(\\d+)/) || [])[1] || guid || link || String(itemIndex);
         return {
           id,
-          text,
-          created_at: xmlTag(item, "pubDate") || null,
+          text: postText,
+          created_at: xmlTag(item, "pubDate") || xmlTag(item, "published") || xmlTag(item, "updated") || null,
           url: postUrl,
           metrics: { likes: null, replies: null, reposts: null, quotes: null }
         };
       }).filter(post => post.text);
-
-      if (!items.length) continue;
       const contractMentions = [];
       const seen = new Set();
       for (const post of items) {
