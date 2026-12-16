@@ -46,7 +46,7 @@ export async function onRequest(context) {
               url: postUrl,
               metrics: { likes: null, replies: null, reposts: null, quotes: null }
             }],
-            contract_mentions: findContracts(postText, postUrl),
+            contract_mentions: await enrichContractMentions(findContracts(postText, postUrl)),
             notices: ["X oEmbed only returns public embed information. Followers, account age, full timeline, engagement metrics and username history are not available in this free mode."],
             disclaimer: "This preview uses X's public embed endpoint. A contract address appearing in a post is only a mention and does not prove deployment, ownership, endorsement or token launch."
           });
@@ -191,6 +191,51 @@ function stripHtml(html) {
     .replace(/<[^>]*>/g, "")
     .replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
     .replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&mdash;/g, "—").replace(/&ndash;/g, "–").replace(/&nbsp;/g, " ").trim();
+}
+
+async function enrichContractMentions(items) {
+  return Promise.all(items.map(async item => {
+    if (item.chain !== "Solana") return item;
+    try {
+      const rpc = await fetch("https://api.mainnet-beta.solana.com", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          jsonrpc: "2.0",
+          id: 1,
+          method: "getAccountInfo",
+          params: [item.address, { encoding: "jsonParsed", commitment: "finalized" }]
+        }),
+        signal: AbortSignal.timeout(8000)
+      });
+      if (!rpc.ok) return { ...item, verification: "unavailable" };
+      const payload = await rpc.json();
+      const account = payload?.result?.value;
+      if (!account) return { ...item, verification: "not_found" };
+      const parsed = account.data?.parsed;
+      const owner = account.owner || "";
+      const tokenPrograms = [
+        "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+        "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"
+      ];
+      const isMint = tokenPrograms.includes(owner) && parsed?.type === "mint";
+      if (!isMint) return { ...item, verification: "account_exists_not_token_mint" };
+      const info = parsed.info || {};
+      return {
+        ...item,
+        verification: "verified_mint",
+        token: {
+          supply: info.supply || null,
+          decimals: Number.isInteger(info.decimals) ? info.decimals : null,
+          mint_authority: info.mintAuthority || null,
+          freeze_authority: info.freezeAuthority || null
+        },
+        explorer_url: `https://explorer.solana.com/address/${item.address}`
+      };
+    } catch {
+      return { ...item, verification: "unavailable" };
+    }
+  }));
 }
 
 function findContracts(text, postUrl) {
