@@ -193,7 +193,7 @@ async function analyzeCommunityReplies(username, posts, mirrors, sourceMirror = 
   const collected = [];
   const seen = new Set();
   const owner = username.toLowerCase();
-  const orderedMirrors = [...new Set([sourceMirror, ...mirrors].filter(Boolean))].slice(0, 6);
+  const orderedMirrors = [...new Set([sourceMirror, ...mirrors].filter(Boolean))];
 
   // Scan more recent posts, prioritizing the mirror that supplied the RSS feed.
   for (const post of posts.slice(0, 4)) {
@@ -205,15 +205,31 @@ async function analyzeCommunityReplies(username, posts, mirrors, sourceMirror = 
       const batch = orderedMirrors.slice(i, i + 3);
       const results = await Promise.all(batch.map(async mirror => {
         try {
-          const response = await fetch(mirror + "/" + encodeURIComponent(username) + "/status/" + id, {
-            headers: {
-              "Accept": "text/html,application/xhtml+xml",
-              "User-Agent": "Mozilla/5.0 (compatible; QuantumZero/1.0)"
-            },
-            signal: AbortSignal.timeout(3500)
-          });
-          if (!response.ok) return [];
-          return extractPublicReplies(await response.text(), owner, post.url);
+          const headers = {
+            "Accept": "text/html,application/xhtml+xml",
+            "User-Agent": "Mozilla/5.0 (compatible; QuantumZero/1.0)"
+          };
+          // Compatible instances do not all expose conversation pages at the
+          // same route. Try the standard profile route, then the /i/status route.
+          const routes = [
+            mirror + "/" + encodeURIComponent(username) + "/status/" + id,
+            mirror + "/i/status/" + id
+          ];
+          for (const route of routes) {
+            try {
+              const response = await fetch(route, {
+                headers,
+                signal: AbortSignal.timeout(3000)
+              });
+              if (!response.ok) continue;
+              const html = await response.text();
+              const found = extractPublicReplies(html, owner, post.url);
+              if (found.length) return found;
+            } catch {
+              // Try the next compatible route on this mirror.
+            }
+          }
+          return [];
         } catch {
           return [];
         }
@@ -252,7 +268,7 @@ async function analyzeCommunityReplies(username, posts, mirrors, sourceMirror = 
 }
 
 function extractPublicReplies(html, owner, postUrl) {
-  const starts = [...html.matchAll(/<(div|article|li)\b(?=[^>]*class=["'][^"']*(?:timeline-item|reply-item|conversation-item)[^"']*["'])[^>]*>/gi)];
+  const starts = [...html.matchAll(/<(div|article|li)\b(?=[^>]*class=["'][^"']*(?:timeline-item|reply-item|conversation-item|tweet-container|status-item)[^"']*["'])[^>]*>/gi)];
   const blocks = [];
 
   if (starts.length) {
@@ -288,8 +304,9 @@ function extractPublicReplies(html, owner, postUrl) {
     // a reply to someone merely mentioned in its content.
     if (!author || author === owner) continue;
 
-    const textMatch = block.match(/<(div|p|span)\b([^>]*class=["'][^"']*(?:tweet-content|tweet-text|tweet-body|reply-content|post-content)[^"']*["'][^>]*)>([\s\S]*?)<\/\1>/i);
-    const body = stripHtml(textMatch?.[3] || "").replace(/\s+/g, " ").trim();
+    const textMatch = block.match(/<(div|p|span)\b([^>]*class=["'][^"']*(?:tweet-content|tweet-text|tweet-body|reply-content|post-content|status-content|content)[^"']*["'][^>]*)>([\s\S]*?)<\/\1>/i);
+    const fallbackText = block.match(/<p\b[^>]*>([\s\S]*?)<\/p>/i);
+    const body = stripHtml(textMatch?.[3] || fallbackText?.[1] || "").replace(/\s+/g, " ").trim();
     if (body.length < 3) continue;
     replies.push({ author, text: body, post_url: postUrl });
   }
