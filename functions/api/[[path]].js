@@ -193,6 +193,23 @@ async function analyzeCommunityReplies(username, posts, mirrors, sourceMirror = 
   const collected = [];
   const seen = new Set();
   const owner = username.toLowerCase();
+
+  // Primary reply source: FxTwitter's public conversation endpoint. It returns
+  // structured reply objects and does not require an X API key or login.
+  // If it is unavailable for a post, fall back to the community mirror HTML.
+  for (const post of posts.slice(0, 4)) {
+    const id = String(post.id || "").match(/\d{5,}/)?.[0];
+    if (!id) continue;
+    const apiReplies = await fetchFxTwitterReplies(id, owner, post.url);
+    for (const reply of apiReplies) {
+      const key = reply.author + ":" + reply.text.toLowerCase().replace(/\s+/g, " ").slice(0, 180);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      collected.push({ ...reply, sentiment: classifySentiment(reply.text) });
+    }
+  }
+
+  // HTML mirrors remain a fallback for posts not served by FxTwitter.
   const orderedMirrors = [...new Set([sourceMirror, ...mirrors].filter(Boolean))];
 
   // Scan more recent posts, prioritizing the mirror that supplied the RSS feed.
@@ -265,6 +282,33 @@ async function analyzeCommunityReplies(username, posts, mirrors, sourceMirror = 
     confidence: collected.length >= 20 ? "MEDIUM" : collected.length >= 3 ? "LOW" : "INSUFFICIENT",
     replies: collected.slice(0, 30)
   };
+}
+
+async function fetchFxTwitterReplies(postId, owner, postUrl) {
+  try {
+    const response = await fetch("https://api.fxtwitter.com/2/conversation/" + encodeURIComponent(postId) + "?ranking_mode=recency", {
+      headers: {
+        "Accept": "application/json",
+        "User-Agent": "QuantumZero/1.0 (public X conversation analysis)"
+      },
+      signal: AbortSignal.timeout(7000)
+    });
+    if (!response.ok) return [];
+    const payload = await response.json();
+    if (payload?.code !== 200 || !Array.isArray(payload.replies)) return [];
+
+    return payload.replies
+      .filter(item => item && item.type !== "tombstone")
+      .map(item => ({
+        author: String(item.author?.screen_name || item.author?.username || "").replace(/^@/, "").toLowerCase(),
+        text: String(item.text || "").trim(),
+        post_url: item.url || postUrl
+      }))
+      .filter(item => item.author && item.author !== owner && item.text.length >= 3)
+      .slice(0, 50);
+  } catch {
+    return [];
+  }
 }
 
 function extractPublicReplies(html, owner, postUrl) {
