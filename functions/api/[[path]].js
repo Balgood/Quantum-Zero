@@ -321,6 +321,7 @@ async function fetchFxTwitterReplies(postId, owner, postUrl) {
       .filter(item => item && item.type !== "tombstone")
       .map(item => ({
         author: String(item.author?.screen_name || item.author?.username || "").replace(/^@/, "").toLowerCase(),
+        avatar_url: normalizeAvatarUrl(item.author?.avatar_url || item.author?.profile_image_url || ""),
         text: String(item.text || "").trim(),
         post_url: item.url || postUrl
       }))
@@ -368,13 +369,25 @@ function extractPublicReplies(html, owner, postUrl) {
     // a reply to someone merely mentioned in its content.
     if (!author || author === owner) continue;
 
+    const avatarMatch = block.match(/<img\\b([^>]*class=["'][^"']*(?:avatar|profile|account)[^"']*["'][^>]*)>/i);
+    const avatarSrc = avatarMatch?.[1].match(/\\bsrc=["']([^"']+)["']/i)?.[1]
+      || avatarMatch?.[1].match(/\\bdata-src=["']([^"']+)["']/i)?.[1] || "";
     const textMatch = block.match(/<(div|p|span)\b([^>]*class=["'][^"']*(?:tweet-content|tweet-text|tweet-body|reply-content|post-content|status-content|content)[^"']*["'][^>]*)>([\s\S]*?)<\/\1>/i);
     const fallbackText = block.match(/<p\b[^>]*>([\s\S]*?)<\/p>/i);
     const body = stripHtml(textMatch?.[3] || fallbackText?.[1] || "").replace(/\s+/g, " ").trim();
     if (body.length < 3) continue;
-    replies.push({ author, text: body, post_url: postUrl });
+    replies.push({ author, avatar_url: normalizeAvatarUrl(avatarSrc), text: body, post_url: postUrl });
   }
   return replies;
+}
+
+function normalizeAvatarUrl(value) {
+  if (!value || typeof value !== "string") return "";
+  try {
+    const url = new URL(value);
+    if (url.protocol !== "https:" || /default_profile|default_profile_images/i.test(url.pathname)) return "";
+    return url.href;
+  } catch { return ""; }
 }
 
 function classifySentiment(value) {
