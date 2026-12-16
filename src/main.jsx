@@ -13,18 +13,21 @@ function App() {
 
   useEffect(() => {
     const host = vantaRef.current;
-    if (!host || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!host) return;
 
     let effect;
     try {
       const isMobile = window.matchMedia('(max-width: 720px)').matches;
-      effect = NET({
+      const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const VantaNET = NET?.default || NET;
+      if (typeof VantaNET !== 'function') throw new Error('Vanta NET module did not load correctly.');
+      effect = VantaNET({
         el: host, THREE,
         mouseControls: !isMobile, touchControls: true, gyroControls: false,
         minHeight: 200, minWidth: 200, scale: 1, scaleMobile: 1,
         color: 0x8064d8, backgroundColor: 0x08090d,
-        points: isMobile ? 6 : 10,
-        maxDistance: isMobile ? 15 : 21,
+        points: prefersReducedMotion ? 4 : (isMobile ? 6 : 10),
+        maxDistance: prefersReducedMotion ? 11 : (isMobile ? 15 : 21),
         spacing: isMobile ? 23 : 18,
         showDots: true
       });
