@@ -32,6 +32,10 @@ async function analyzePublicUsername(username) {
   // Updated from the community Nitter status tracker (RSS-enabled instances).
   // Public mirrors remain best-effort and can change or block server-side requests.
   const mirrors = [
+    // Additional RSS instances reported working in recent public checks.
+    "https://nitter.mie.foundation",
+    "https://nitter.mizuki.st",
+    // Community-listed instances; availability can change without notice.
     "https://xitter.cf",
     "https://nitter.gq",
     "https://teapawt.org",
@@ -53,7 +57,7 @@ async function analyzePublicUsername(username) {
             "Accept": "application/rss+xml, application/atom+xml, application/xml, text/xml;q=0.9, */*;q=0.8",
             "User-Agent": "Mozilla/5.0 (compatible; QuantumZero/1.0; +https://quantum-zero.pages.dev)"
           },
-          signal: AbortSignal.timeout(3500)
+          signal: AbortSignal.timeout(5000)
         });
         lastStatus = response.status || lastStatus;
         if (!response.ok) return null;
