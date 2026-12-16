@@ -3,3 +3,78 @@
 
 .account-summary{display:flex;align-items:center;gap:14px;padding:20px 0;border-bottom:1px solid #ffffff14}.account-summary img{width:52px;height:52px;border-radius:50%;object-fit:cover;border:1px solid #51436d}.account-summary strong{font-size:15px}.account-summary p{font-size:11px;color:#9997a8;line-height:1.5;margin:5px 0 0}.evidence-section{margin-top:24px}.evidence-section h3{font-size:13px;margin:0 0 8px}.evidence-section>p{font-size:10px;color:#9693a4;line-height:1.5}.evidence-section>a{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:12px 0;border-top:1px solid #ffffff12;color:#c5b5ff;text-decoration:none;font-size:10px;overflow-wrap:anywhere}.evidence-section>a span,.evidence-section>a small{flex-shrink:0;color:#888399;font-size:8px;letter-spacing:.08em}.evidence-section>a.post-evidence{display:block;color:#dddce6;line-height:1.55}.post-evidence small{display:block;margin-top:7px}.notice{font-size:10px;line-height:1.55;color:#b7a9dc;background:#a58aff0c;border-left:2px solid #8064d8;padding:9px 12px;margin:10px 0}
 @media(max-width:720px){.account-summary{align-items:flex-start}.evidence-section>a{align-items:flex-start;flex-direction:column}.evidence-section>a span{white-space:normal}}
+
+
+/* Responsive overflow protection */
+html, body, #root { width: 100%; min-width: 0; overflow-x: hidden; }
+.shell, .report, .hero, .features, .account-summary, .score-panel,
+.evidence-section, .contract-item, .feature-grid, .metrics { min-width: 0; }
+.report { width: 100%; overflow: hidden; }
+.report * { min-width: 0; }
+.report h2, .report p, .report small, .report strong,
+.contract-address, .contract-meta, .post-evidence,
+.post-evidence span, .disclaimer, .notice {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+.evidence-section > a,
+.evidence-section > a.post-evidence { max-width: 100%; }
+.evidence-section > a.post-evidence { white-space: normal; }
+.contract-item {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  padding: 14px;
+  margin-top: 10px;
+  border: 1px solid #ffffff16;
+  border-radius: 12px;
+  background: #0c0c14;
+  overflow: hidden;
+}
+.contract-address {
+  color: #d8ccff;
+  font: 600 12px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace;
+  overflow-wrap: anywhere;
+  word-break: break-all;
+}
+.contract-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px 14px;
+  margin-top: 9px;
+  color: #9992b0;
+  font-size: 9px;
+  line-height: 1.5;
+}
+.contract-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 12px;
+}
+.contract-links a {
+  color: #bba8ff;
+  font-size: 9px;
+  text-decoration: none;
+  letter-spacing: .06em;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 720px) {
+  .shell { padding-left: 14px; padding-right: 14px; }
+  .report { padding: 14px; border-radius: 14px; }
+  .report-head { align-items: flex-start; gap: 10px; flex-wrap: wrap; }
+  .report h2 { font-size: clamp(17px, 5vw, 22px); overflow-wrap: anywhere; }
+  .status { max-width: 100%; white-space: normal; line-height: 1.4; }
+  .score-panel { gap: 12px; align-items: flex-start; }
+  .score-panel > div:first-child { flex: 1 1 0; }
+  .score-panel strong { font-size: clamp(38px, 11vw, 52px); }
+  .score-panel p { max-width: 100%; }
+  .score-ring { flex: 0 0 62px; width: 62px; height: 62px; font-size: 17px; }
+  .contract-meta { flex-direction: column; gap: 4px; }
+  .contract-links { flex-direction: column; gap: 8px; }
+  .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .metrics article { padding: 11px; }
+  .feature-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .feature-grid article { min-width: 0; }
+  footer { min-width: 0; }
+}
