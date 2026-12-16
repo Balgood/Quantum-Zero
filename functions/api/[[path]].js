@@ -70,7 +70,7 @@ async function analyzePublicUsername(username) {
 
   for (const feed of readableFeeds) {
     try {
-      const { xml } = feed;
+      const { xml, mirror } = feed;
       const channel = xml.match(/<channel\b[^>]*>([\s\S]*?)<(?:item|entry)\b/i)?.[1] || xml;
       const title = xmlTag(channel, "title") || username;
       const description = xmlTag(channel, "description") || xmlTag(channel, "subtitle");
@@ -103,6 +103,7 @@ async function analyzePublicUsername(username) {
         }
       }
 
+      const profileImageUrl = await fetchProfileImage(mirror, username, xml);
       const community = await analyzeCommunityReplies(username, items, mirrors);
       const displayName = title.replace(/\s*[|/]\s*(?:X|Twitter).*$/i, "").trim() || username;
       return {
@@ -117,7 +118,7 @@ async function analyzePublicUsername(username) {
         account: {
           name: displayName,
           description: description && !/rss|posts from/i.test(description) ? stripHtml(description) : "",
-          profile_image_url: "",
+          profile_image_url: profileImageUrl,
           verified: false,
           created_at: null,
           age_days: null,
@@ -147,6 +148,43 @@ async function analyzePublicUsername(username) {
     : "Public X mirrors did not return a readable RSS feed. The free community sources may be blocking server requests or temporarily unavailable. Please retry later.");
 }
 
+
+
+async function fetchProfileImage(mirror, username, feedXml = "") {
+  // Some RSS feeds expose the profile image in their channel metadata.
+  const candidates = [];
+  const channelImage = feedXml.match(/<(?:url|image)\\b[^>]*>(https?:[^<]+)<\\/(?:url|image)>/i)?.[1];
+  if (channelImage) candidates.push(decodeXml(channelImage));
+
+  try {
+    const response = await fetch(`${mirror}/${encodeURIComponent(username)}`, {
+      headers: {
+        "Accept": "text/html,application/xhtml+xml",
+        "User-Agent": "Mozilla/5.0 (compatible; QuantumZero/1.0)"
+      },
+      signal: AbortSignal.timeout(2500)
+    });
+    if (response.ok) {
+      const html = await response.text();
+      const ogImage = html.match(/<meta[^>]+(?:property|name)=["']og:image["'][^>]+content=["']([^"']+)["']/i)
+        || html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+(?:property|name)=["']og:image["']/i);
+      if (ogImage?.[1]) candidates.unshift(ogImage[1]);
+      const avatar = html.match(/<img[^>]+class=["'][^"']*(?:avatar|profile-card-avatar)[^"']*["'][^>]+src=["']([^"']+)["']/i)
+        || html.match(/<img[^>]+src=["']([^"']+)["'][^>]+class=["'][^"']*(?:avatar|profile-card-avatar)[^"']*["']/i);
+      if (avatar?.[1]) candidates.unshift(avatar[1]);
+    }
+  } catch { /* RSS profile image may still be available */ }
+
+  for (const candidate of candidates) {
+    try {
+      const imageUrl = new URL(candidate, mirror);
+      if (imageUrl.protocol === "https:" && !/default_profile|/logo\./i.test(imageUrl.pathname)) {
+        return imageUrl.href;
+      }
+    } catch { /* ignore malformed image URLs */ }
+  }
+  return "";
+}
 
 async function analyzeCommunityReplies(username, posts, mirrors) {
   const collected = [];
