@@ -38,7 +38,7 @@ async function analyzePublicUsername(username) {
   ];
   let lastStatus = 0;
 
-  for (const mirror of mirrors) {
+  for (const mirror of mirrors.slice(0, 2)) {
     try {
       const response = await fetch(`${mirror}/${encodeURIComponent(username)}/rss`, {
         headers: {
@@ -134,14 +134,14 @@ async function analyzeCommunityReplies(username, posts, mirrors) {
   const seen = new Set();
   // Try public conversation pages on the same community-operated mirrors.
   // Only replies actually present in the returned HTML are counted.
-  for (const post of posts.slice(0, 8)) {
+  for (const post of posts.slice(0, 3)) {
     const id = String(post.id || "").match(/\d{5,}/)?.[0];
     if (!id) continue;
     for (const mirror of mirrors) {
       try {
         const response = await fetch(`${mirror}/${encodeURIComponent(username)}/status/${id}`, {
           headers: { "Accept": "text/html,application/xhtml+xml", "User-Agent": "Mozilla/5.0 (compatible; QuantumZero/1.0)" },
-          signal: AbortSignal.timeout(5500)
+          signal: AbortSignal.timeout(2500)
         });
         if (!response.ok) continue;
         const html = await response.text();
