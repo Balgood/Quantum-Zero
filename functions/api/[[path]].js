@@ -29,12 +29,16 @@ export async function onRequest(context) {
 async function analyzePublicUsername(username) {
   // Public Nitter-compatible RSS mirrors. No X API key or paid credits are used.
   // These community mirrors can change availability or impose their own limits.
+  // Updated from the community Nitter status tracker (RSS-enabled instances).
+  // Public mirrors remain best-effort and can change or block server-side requests.
   const mirrors = [
-    "https://teapawt.org",
-    "https://nitter.cf",
+    "https://xitter.cf",
     "https://nitter.gq",
-    "https://nitter.netbub.com",
-    "https://ruf.st"
+    "https://teapawt.org",
+    "https://teapawt.net",
+    "https://teapaw.org",
+    "https://nitter.cf",
+    "https://xitter.gq"
   ];
   let lastStatus = 0;
 
@@ -45,7 +49,7 @@ async function analyzePublicUsername(username) {
           "Accept": "application/rss+xml, application/xml, text/xml;q=0.9, */*;q=0.8",
           "User-Agent": "Mozilla/5.0 (compatible; QuantumZero/1.0; +https://quantum-zero.pages.dev)"
         },
-        signal: AbortSignal.timeout(8500)
+        signal: AbortSignal.timeout(4500)
       });
       lastStatus = response.status;
       if (!response.ok) continue;
@@ -125,7 +129,7 @@ async function analyzePublicUsername(username) {
 
   throw new Error(lastStatus === 404
     ? "This username was not found by the available public sources, or its posts are not publicly accessible."
-    : "Free public X sources are temporarily unavailable or rate-limited. Please try again later.");
+    : "Public X mirrors did not return a readable RSS feed. The free community sources may be blocking server requests or temporarily unavailable. Please retry later.");
 }
 
 
