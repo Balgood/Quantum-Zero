@@ -135,8 +135,7 @@ async function analyzePublicUsername(username) {
         ],
         recent_posts: items,
         contract_mentions: await enrichContractMentions(contractMentions),
-        notices: [],
-        disclaimer: "This is a limited public-data preview, not a complete account analysis or identity verification. No paid API or API key is used."
+        notices: []
       };
     } catch {
       // Try the next public mirror.
