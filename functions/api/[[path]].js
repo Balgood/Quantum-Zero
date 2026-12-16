@@ -7,52 +7,8 @@ export async function onRequest(context) {
 
     if (url.pathname === "/api/analyze" && request.method === "GET") {
       const input = (url.searchParams.get("username") || "").trim();
-      const postUrl = normalizePostUrl(input);
-      if (postUrl) {
-        try {
-          const endpoint = new URL("https://publish.x.com/oembed");
-          endpoint.searchParams.set("url", postUrl);
-          endpoint.searchParams.set("omit_script", "true");
-          endpoint.searchParams.set("dnt", "true");
-          const response = await fetch(endpoint.toString(), {
-            headers: { Accept: "application/json" },
-            signal: AbortSignal.timeout(10000)
-          });
-          if (!response.ok) return json({ error: "X could not provide an embed for this public post. It may be unavailable, protected, or deleted." }, response.status === 404 ? 404 : 502);
-          const embed = await response.json();
-          const postText = stripHtml(embed.html || "");
-          const handle = (embed.author_url || "").match(/x\.com\/([^/?#]+)/i)?.[1] || "";
-          return json({
-            username: handle || "public-post",
-            status: "PUBLIC POST PREVIEW",
-            score: null,
-            summary: "Free public-post preview using X's oEmbed publishing endpoint. This does not represent a full account analysis.",
-            account: {
-              name: embed.author_name || "",
-              description: "",
-              profile_image_url: "",
-              verified: false,
-              created_at: null,
-              age_days: null,
-              followers: null,
-              following: null,
-              posts_total: null
-            },
-            metrics: [],
-            recent_posts: [{
-              id: postUrl.match(/status\/(\d+)/)?.[1] || "",
-              text: postText,
-              created_at: null,
-              url: postUrl,
-              metrics: { likes: null, replies: null, reposts: null, quotes: null }
-            }],
-            contract_mentions: await enrichContractMentions(findContracts(postText, postUrl)),
-            notices: ["X oEmbed only returns public embed information. Followers, account age, full timeline, engagement metrics and username history are not available in this free mode."],
-            disclaimer: "This preview uses X's public embed endpoint. A contract address appearing in a post is only a mention and does not prove deployment, ownership, endorsement or token launch."
-          });
-        } catch (error) {
-          return json({ error: error?.name === "TimeoutError" ? "X embed request timed out. Please try again." : "Could not retrieve this public X post." }, 502);
-        }
+      if (/^https?:\/\//i.test(input)) {
+        return json({ error: "This checker accepts X usernames only. Enter a handle such as @username." }, 400);
       }
 
       const username = input.replace(/^@/, "");
@@ -174,17 +130,6 @@ function json(data, status = 200) {
   });
 }
 
-
-function normalizePostUrl(input) {
-  try {
-    const url = new URL(input);
-    if (!["x.com", "www.x.com", "twitter.com", "www.twitter.com"].includes(url.hostname.toLowerCase())) return null;
-    if (!/^\/(?:[^/]+)\/status\/\d+/.test(url.pathname)) return null;
-    return `https://x.com${url.pathname}`;
-  } catch {
-    return null;
-  }
-}
 
 function stripHtml(html) {
   return html.replace(/<br\s*\/?\s*>/gi, "\n")
