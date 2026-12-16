@@ -153,7 +153,7 @@ async function analyzePublicUsername(username) {
 async function fetchProfileImage(mirror, username, feedXml = "") {
   // Some RSS feeds expose the profile image in their channel metadata.
   const candidates = [];
-  const channelImage = feedXml.match(/<(?:url|image)\\b[^>]*>(https?:[^<]+)<\\/(?:url|image)>/i)?.[1];
+  const channelImage = feedXml.match(/<(?:url|image)\b[^>]*>(https?:[^<]+)<\/(?:url|image)>/i)?.[1];
   if (channelImage) candidates.push(decodeXml(channelImage));
 
   try {
@@ -178,7 +178,7 @@ async function fetchProfileImage(mirror, username, feedXml = "") {
   for (const candidate of candidates) {
     try {
       const imageUrl = new URL(candidate, mirror);
-      if (imageUrl.protocol === "https:" && !/default_profile|/logo\./i.test(imageUrl.pathname)) {
+      if (imageUrl.protocol === "https:" && !/default_profile|\/logo\./i.test(imageUrl.pathname)) {
         return imageUrl.href;
       }
     } catch { /* ignore malformed image URLs */ }
