@@ -25,7 +25,7 @@ function App() {
         el: host, THREE,
         mouseControls: !isMobile, touchControls: true, gyroControls: false,
         minHeight: 200, minWidth: 200, scale: 1, scaleMobile: 1,
-        color: 0x8064d8, backgroundColor: 0x08090d,
+        color: 0x00d992, backgroundColor: 0x101010,
         points: prefersReducedMotion ? 4 : (isMobile ? 6 : 10),
         maxDistance: prefersReducedMotion ? 11 : (isMobile ? 15 : 21),
         spacing: isMobile ? 23 : 18,
@@ -62,7 +62,7 @@ function App() {
   }
 
   return <><div className="vanta-background" ref={vantaRef} aria-hidden="true" /><main className="shell">
-    <nav className="nav"><a className="brand" href="#"><span className="brand-mark">X</span> SCORE</a><span className="nav-tag">SOCIAL INTELLIGENCE <i /></span></nav>
+    <nav className="nav"><a className="brand" href="#"><span className="brand-mark">Q</span> SCORE</a><span className="nav-tag">SOCIAL INTELLIGENCE <i /></span></nav>
     <section className="hero">
       <div className="eyebrow"><span className="pulse" /> WEB3 ACCOUNT INTELLIGENCE</div>
       <h1>Know the account<br/><em>behind the profile.</em></h1>
@@ -97,7 +97,7 @@ function App() {
         <article><label>04 / REPUTATION</label><div className="feature-icon">◈</div><h3>Reputation score</h3><p>Transparent scoring with evidence, confidence and source links.</p></article>
       </div>
     </section>
-    <footer><a className="brand" href="#"><span className="brand-mark">X</span> SCORE</a><span>PUBLIC DATA. TRACEABLE EVIDENCE.</span><span>© 2026 X SCORE</span></footer>
+    <footer><a className="brand" href="#"><span className="brand-mark">Q</span> SCORE</a><span>PUBLIC DATA. TRACEABLE EVIDENCE.</span><span>© 2026 X SCORE</span></footer>
   </main></>;
 }
 createRoot(document.getElementById('root')).render(<App/>);
