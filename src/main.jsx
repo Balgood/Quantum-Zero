@@ -46,9 +46,8 @@ function App() {
   async function analyze(e) {
     e.preventDefault();
     const clean = handle.trim().replace(/^@/, '');
-    const isPostUrl = /^https?:\/\/(?:www\.)?(?:x\.com|twitter\.com)\/[^/]+\/status\/\d+/i.test(clean);
-    if (!isPostUrl && !/^[A-Za-z0-9_]{1,15}$/.test(clean)) {
-      setError('Enter an X username or a valid public X post URL.');
+    if (!/^[A-Za-z0-9_]{1,15}$/.test(clean)) {
+      setError('Enter a valid X username (1–15 letters, numbers or underscores).');
       return;
     }
     setLoading(true); setError(''); setReport(null);
@@ -69,11 +68,11 @@ function App() {
       <h1>Know the account<br/><em>behind the profile.</em></h1>
       <p className="intro">Inspect public X account signals and trace contract-address mentions with transparent evidence.</p>
       <form className="search" onSubmit={analyze}>
-        <span className="at">@</span><input value={handle} onChange={e=>setHandle(e.target.value)} placeholder="Enter username or paste public post URL" aria-label="X username"/>
+        <span className="at">@</span><input value={handle} onChange={e=>setHandle(e.target.value)} placeholder="Enter X username" aria-label="X username"/>
         <button disabled={loading}>{loading ? 'SCANNING…' : 'ANALYZE'} <span>↗</span></button>
       </form>
       {error && <p className="error">{error}</p>}
-      <div className="search-note">PUBLIC X DATA · FREE POST PREVIEW · NO PASSWORD REQUIRED</div>
+      <div className="search-note">USERNAME-ONLY ACCOUNT SCAN · PUBLIC DATA</div>
     </section>
     {report && <section className="report">
       <div className="report-head"><div><div className="eyebrow">ACCOUNT REPORT</div><h2>@{report.username}</h2></div><span className="status">{report.status || 'DATA PREVIEW'}</span></div>
