@@ -5,6 +5,7 @@ import { createRoot } from 'react-dom/client';
 import './style.css';
 
 function App() {
+  const vantaRef = useRef(null);
   const [handle, setHandle] = useState('');
   const [loading, setLoading] = useState(false);
   const [report, setReport] = useState(null);
