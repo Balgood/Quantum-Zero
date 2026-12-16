@@ -1,4 +1,4 @@
-name: Verify ClankWidget build
+name: Deploy ClankWidget to Cloudflare Pages
 
 on:
   workflow_dispatch:
@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 jobs:
-  build:
+  deploy:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -26,3 +26,9 @@ jobs:
 
       - name: Build application
         run: npm run build
+
+      - name: Deploy Cloudflare Pages
+        run: npx wrangler@4 pages deploy ./dist --project-name=quantum-zero
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
