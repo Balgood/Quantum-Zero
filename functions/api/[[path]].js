@@ -108,7 +108,7 @@ async function analyzePublicUsername(username) {
       }
 
       const profileImageUrl = await fetchProfileImage(mirror, username, xml);
-      const community = await analyzeCommunityReplies(username, items, mirrors);
+      const community = await analyzeCommunityReplies(username, items, mirrors, mirror);
       const displayName = title.replace(/\s*[|/]\s*(?:X|Twitter).*$/i, "").trim() || username;
       return {
         username,
@@ -189,60 +189,113 @@ async function fetchProfileImage(mirror, username, feedXml = "") {
   return "";
 }
 
-async function analyzeCommunityReplies(username, posts, mirrors) {
+async function analyzeCommunityReplies(username, posts, mirrors, sourceMirror = "") {
   const collected = [];
   const seen = new Set();
-  // Try public conversation pages on the same community-operated mirrors.
-  // Only replies actually present in the returned HTML are counted.
-  for (const post of posts.slice(0, 3)) {
+  const owner = username.toLowerCase();
+  const orderedMirrors = [...new Set([sourceMirror, ...mirrors].filter(Boolean))].slice(0, 6);
+
+  // Scan more recent posts, prioritizing the mirror that supplied the RSS feed.
+  for (const post of posts.slice(0, 4)) {
     const id = String(post.id || "").match(/\d{5,}/)?.[0];
     if (!id) continue;
-    for (const mirror of mirrors.slice(0, 2)) {
-      try {
-        const response = await fetch(`${mirror}/${encodeURIComponent(username)}/status/${id}`, {
-          headers: { "Accept": "text/html,application/xhtml+xml", "User-Agent": "Mozilla/5.0 (compatible; QuantumZero/1.0)" },
-          signal: AbortSignal.timeout(2500)
-        });
-        if (!response.ok) continue;
-        const html = await response.text();
-        const blocks = [...html.matchAll(/<div\b[^>]*class=["'][^"']*timeline-item[^"']*["'][^>]*>[\s\S]*?(?=<div\b[^>]*class=["'][^"']*timeline-item|<\/body|$)/gi)].map(x => x[0]);
-        for (const block of blocks) {
-          const author = (block.match(/<a[^>]*class=["'][^"']*username[^"']*["'][^>]*href=["']\/([^/"']+)/i)?.[1] || block.match(/<a[^>]*href=["']\/([^/"']+)["'][^>]*class=["'][^"']*username/i)?.[1] || "").replace(/^@/, "").trim().toLowerCase();
-          if (!author || author === username.toLowerCase()) continue;
-          const raw = block.match(/class=["'][^"']*tweet-content[^"']*["'][^>]*>([\s\S]*?)<\/div>/i)?.[1];
-          const body = stripHtml(raw || "");
-          if (!body || body.length < 3) continue;
-          const key = author + ":" + body.toLowerCase().slice(0, 180);
-          if (seen.has(key)) continue;
-          seen.add(key);
-          collected.push({ author, text: body, post_url: post.url, sentiment: classifySentiment(body) });
+    let repliesForPost = [];
+
+    for (let i = 0; i < orderedMirrors.length; i += 3) {
+      const batch = orderedMirrors.slice(i, i + 3);
+      const results = await Promise.all(batch.map(async mirror => {
+        try {
+          const response = await fetch(mirror + "/" + encodeURIComponent(username) + "/status/" + id, {
+            headers: {
+              "Accept": "text/html,application/xhtml+xml",
+              "User-Agent": "Mozilla/5.0 (compatible; QuantumZero/1.0)"
+            },
+            signal: AbortSignal.timeout(3500)
+          });
+          if (!response.ok) return [];
+          return extractPublicReplies(await response.text(), owner, post.url);
+        } catch {
+          return [];
         }
-        if (blocks.length) break;
-      } catch { /* try next mirror */ }
+      }));
+      repliesForPost = results.flat();
+      if (repliesForPost.length) break;
+    }
+
+    for (const reply of repliesForPost) {
+      const key = reply.author + ":" + reply.text.toLowerCase().replace(/\s+/g, " ").slice(0, 180);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      collected.push({ ...reply, sentiment: classifySentiment(reply.text) });
     }
   }
+
   const positive = collected.filter(x => x.sentiment === "positive").length;
   const negative = collected.filter(x => x.sentiment === "negative").length;
   const neutral = collected.length - positive - negative;
   const classified = positive + negative;
   const positiveRatio = classified ? Math.round(positive / classified * 100) : 0;
   const uniqueAuthors = new Set(collected.map(x => x.author)).size;
-  // A score requires actual replies and is deliberately withheld when evidence is absent.
-  // Components: positive sentiment ratio (60%), breadth of unique responders (25%),
-  // and reply coverage across scanned posts (15%). Small samples are confidence-limited.
   let score = null;
   if (collected.length >= 3 && classified > 0) {
     const breadth = Math.min(100, uniqueAuthors / Math.max(3, collected.length * 0.65) * 100);
-    const coverage = Math.min(100, new Set(collected.map(x => x.post_url)).size / Math.max(1, Math.min(posts.length, 3)) * 100);
-    const rawScore = positiveRatio * 0.60 + breadth * 0.25 + coverage * 0.15;
-    score = Math.max(0, Math.min(100, Math.round(rawScore)));
+    const coverage = Math.min(100, new Set(collected.map(x => x.post_url)).size / Math.max(1, Math.min(posts.length, 4)) * 100);
+    score = Math.max(0, Math.min(100, Math.round(positiveRatio * 0.60 + breadth * 0.25 + coverage * 0.15)));
   }
+
   return {
     score, total: collected.length, positive, negative, neutral,
     positive_ratio: positiveRatio, unique_responders: uniqueAuthors,
     confidence: collected.length >= 20 ? "MEDIUM" : collected.length >= 3 ? "LOW" : "INSUFFICIENT",
     replies: collected.slice(0, 30)
   };
+}
+
+function extractPublicReplies(html, owner, postUrl) {
+  const starts = [...html.matchAll(/<(div|article|li)\b(?=[^>]*class=["'][^"']*(?:timeline-item|reply-item|conversation-item)[^"']*["'])[^>]*>/gi)];
+  const blocks = [];
+
+  if (starts.length) {
+    for (let i = 0; i < starts.length; i++) {
+      blocks.push(html.slice(starts[i].index, starts[i + 1]?.index ?? html.length));
+    }
+  } else {
+    // Alternative instances may use article-based tweet/reply containers.
+    const articles = [...html.matchAll(/<article\b(?=[^>]*class=["'][^"']*(?:tweet|reply|post)[^"']*["'])[^>]*>/gi)];
+    for (let i = 0; i < articles.length; i++) {
+      blocks.push(html.slice(articles[i].index, articles[i + 1]?.index ?? html.length));
+    }
+  }
+
+  const replies = [];
+  for (const block of blocks) {
+    const anchors = [...block.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/gi)];
+    let author = "";
+
+    for (const anchor of anchors) {
+      const attrs = anchor[1];
+      const href = attrs.match(/\bhref=["']([^"']+)["']/i)?.[1] || "";
+      const classes = attrs.match(/\bclass=["']([^"']+)["']/i)?.[1] || "";
+      const pathMatch = href.match(/^\/@?([A-Za-z0-9_]{1,15})\/?$/);
+      const textHandle = stripHtml(anchor[2]).trim().match(/^@?([A-Za-z0-9_]{1,15})$/)?.[1];
+      if (/\b(username|fullname|account|author)\b/i.test(classes) && (pathMatch || textHandle)) {
+        author = (pathMatch?.[1] || textHandle || "").toLowerCase();
+        break;
+      }
+    }
+
+    if (!author) {
+      const handle = block.match(/(?:^|[\s"'=])@([A-Za-z0-9_]{1,15})\b/);
+      author = handle?.[1]?.toLowerCase() || "";
+    }
+    if (!author || author === owner) continue;
+
+    const textMatch = block.match(/<(div|p|span)\b([^>]*class=["'][^"']*(?:tweet-content|tweet-text|tweet-body|reply-content|post-content)[^"']*["'][^>]*)>([\s\S]*?)<\/\1>/i);
+    const body = stripHtml(textMatch?.[3] || "").replace(/\s+/g, " ").trim();
+    if (body.length < 3) continue;
+    replies.push({ author, text: body, post_url: postUrl });
+  }
+  return replies;
 }
 
 function classifySentiment(value) {
