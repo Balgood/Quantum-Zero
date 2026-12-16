@@ -1,4 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import * as THREE from 'three';
+import NET from 'vanta/dist/vanta.net.min';
 import { createRoot } from 'react-dom/client';
 import './style.css';
 
@@ -7,6 +9,22 @@ function App() {
   const [loading, setLoading] = useState(false);
   const [report, setReport] = useState(null);
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    if (!vantaRef.current) return;
+    const isMobile = window.matchMedia('(max-width: 720px)').matches;
+    const effect = NET({
+      el: vantaRef.current, THREE,
+      mouseControls: true, touchControls: true, gyroControls: false,
+      minHeight: 200, minWidth: 200, scale: 1, scaleMobile: 1,
+      color: 0x8064d8, backgroundColor: 0x08090d,
+      points: isMobile ? 7 : 11,
+      maxDistance: isMobile ? 17 : 22,
+      spacing: isMobile ? 21 : 17,
+      showDots: true
+    });
+    return () => effect && effect.destroy();
+  }, []);
 
   async function analyze(e) {
     e.preventDefault();
@@ -26,7 +44,7 @@ function App() {
     } finally { setLoading(false); }
   }
 
-  return <main className="shell">
+  return <><div className="vanta-background" ref={vantaRef} aria-hidden="true" /><main className="shell">
     <nav className="nav"><a className="brand" href="#"><span className="brand-mark">X</span> SCORE</a><span className="nav-tag">SOCIAL INTELLIGENCE <i /></span></nav>
     <section className="hero">
       <div className="eyebrow"><span className="pulse" /> WEB3 ACCOUNT INTELLIGENCE</div>
@@ -55,6 +73,6 @@ function App() {
       </div>
     </section>
     <footer><a className="brand" href="#"><span className="brand-mark">X</span> SCORE</a><span>PUBLIC DATA. TRACEABLE EVIDENCE.</span><span>© 2026 X SCORE</span></footer>
-  </main>;
+  </main></>;
 }
 createRoot(document.getElementById('root')).render(<App/>);
