@@ -187,15 +187,23 @@ async function fetchProfileDetails(mirror, username) {
     if (!response.ok) return result;
     const html = await response.text();
 
-    const ogImage = html.match(/<meta[^>]+(?:property|name)=["']og:image["'][^>]+content=["']([^"']+)["']/i)
-      || html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+(?:property|name)=["']og:image["']/i);
-    const avatar = html.match(/<img[^>]+class=["'][^"']*(?:avatar|profile-card-avatar)[^"']*["'][^>]+src=["']([^"']+)["']/i)
-      || html.match(/<img[^>]+src=["']([^"']+)["'][^>]+class=["'][^"']*(?:avatar|profile-card-avatar)[^"']*["']/i);
-    const imageCandidate = avatar?.[1] || ogImage?.[1] || "";
+    const getAttribute = (tag, name) => {
+      const match = tag.match(new RegExp("\\b" + name + "\\s*=\\s*(['\"])(.*?)\\1", "i"));
+      return match?.[2] || "";
+    };
+    const imageTags = html.match(/<img\b[^>]*>/gi) || [];
+    const avatarTag = imageTags.find(tag => /avatar|profile[-_ ]?(?:image|photo|card)/i.test(getAttribute(tag, "class")));
+    const avatarImage = avatarTag
+      ? (getAttribute(avatarTag, "src") || getAttribute(avatarTag, "data-src") || getAttribute(avatarTag, "data-original") || getAttribute(avatarTag, "srcset").split(",")[0].trim().split(/\s+/)[0])
+      : "";
+    const metaTags = html.match(/<meta\b[^>]*>/gi) || [];
+    const imageMeta = metaTags.find(tag => /^(og:image|twitter:image)$/i.test(getAttribute(tag, "property") || getAttribute(tag, "name")));
+    const imageCandidate = avatarImage || (imageMeta ? getAttribute(imageMeta, "content") : "");
     if (imageCandidate) {
       try {
-        const imageUrl = new URL(imageCandidate, mirror);
-        if (imageUrl.protocol === "https:" && !/default_profile|\/logo\./i.test(imageUrl.pathname)) {
+        const decodedCandidate = imageCandidate.replace(/&amp;/g, "&").replace(/&#x2F;/gi, "/");
+        const imageUrl = new URL(decodedCandidate, mirror);
+        if (imageUrl.protocol === "https:" && !/default_profile|default_profile_images|\/logo\./i.test(imageUrl.pathname)) {
           result.profile_image_url = imageUrl.href;
         }
       } catch { /* ignore malformed image URLs */ }
