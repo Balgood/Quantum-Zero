@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { ArrowUpRight, Fingerprint, ClockCounterClockwise, Cube, UsersThree } from '@phosphor-icons/react';
 import * as THREE from 'three';
 import NET from 'vanta/dist/vanta.net.min';
 import { createRoot } from 'react-dom/client';
@@ -69,7 +70,7 @@ function App() {
       <p className="intro">Inspect public X account signals and trace contract-address mentions with transparent evidence.</p>
       <form className="search" onSubmit={analyze}>
         <span className="at">@</span><input value={handle} onChange={e=>setHandle(e.target.value)} placeholder="Enter X username" aria-label="X username"/>
-        <button disabled={loading}>{loading ? 'SCANNING…' : 'ANALYZE'} <span>↗</span></button>
+        <button className="analyze-button" disabled={loading}>{loading ? 'SCANNING…' : 'ANALYZE'} <ArrowUpRight size={17} weight="bold" /></button>
       </form>
       {error && <p className="error">{error}</p>}
       <div className="search-note">USERNAME-ONLY ACCOUNT SCAN · PUBLIC DATA</div>
@@ -91,10 +92,10 @@ function App() {
     <section className="features">
       <div className="section-top"><div><div className="eyebrow">INTELLIGENCE MODULES</div><h2>Beyond the numbers.</h2></div><span>01 — 04</span></div>
       <div className="feature-grid">
-        <article><label>01 / IDENTITY</label><div className="feature-icon">◎</div><h3>Account footprint</h3><p>Account age, public profile signals and activity patterns.</p></article>
-        <article><label>02 / HISTORY</label><div className="feature-icon">⌁</div><h3>Username history</h3><p>Previous handles and change frequency, when historical records exist.</p></article>
-        <article><label>03 / ON-CHAIN</label><div className="feature-icon">◇</div><h3>Crypto activity</h3><p>Contract addresses, token mentions and verifiable launch evidence.</p></article>
-        <article><label>04 / REPUTATION</label><div className="feature-icon">◈</div><h3>Reputation score</h3><p>Transparent scoring with evidence, confidence and source links.</p></article>
+        <article><label>01 / IDENTITY</label><div className="feature-icon"><Fingerprint size={25} weight="duotone" /></div><h3>Account footprint</h3><p>Account age, public profile signals and activity patterns.</p></article>
+        <article><label>02 / HISTORY</label><div className="feature-icon"><ClockCounterClockwise size={25} weight="duotone" /></div><h3>Username history</h3><p>Previous handles and change frequency, when historical records exist.</p></article>
+        <article><label>03 / ON-CHAIN</label><div className="feature-icon"><Cube size={25} weight="duotone" /></div><h3>Crypto activity</h3><p>Contract addresses, token mentions and verifiable launch evidence.</p></article>
+        <article><label>04 / REPUTATION</label><div className="feature-icon"><UsersThree size={25} weight="duotone" /></div><h3>Reputation score</h3><p>Transparent scoring with evidence, confidence and source links.</p></article>
       </div>
     </section>
     <footer><a className="brand" href="#"><span className="brand-mark">Q</span> SCORE</a><span>PUBLIC DATA. TRACEABLE EVIDENCE.</span><span>© 2026 X SCORE</span></footer>
