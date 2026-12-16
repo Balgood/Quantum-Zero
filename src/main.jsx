@@ -12,19 +12,32 @@ function App() {
   const [error, setError] = useState('');
 
   useEffect(() => {
-    if (!vantaRef.current) return;
-    const isMobile = window.matchMedia('(max-width: 720px)').matches;
-    const effect = NET({
-      el: vantaRef.current, THREE,
-      mouseControls: true, touchControls: true, gyroControls: false,
-      minHeight: 200, minWidth: 200, scale: 1, scaleMobile: 1,
-      color: 0x8064d8, backgroundColor: 0x08090d,
-      points: isMobile ? 7 : 11,
-      maxDistance: isMobile ? 17 : 22,
-      spacing: isMobile ? 21 : 17,
-      showDots: true
-    });
-    return () => effect && effect.destroy();
+    const host = vantaRef.current;
+    if (!host || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    let effect;
+    try {
+      const isMobile = window.matchMedia('(max-width: 720px)').matches;
+      effect = NET({
+        el: host, THREE,
+        mouseControls: !isMobile, touchControls: true, gyroControls: false,
+        minHeight: 200, minWidth: 200, scale: 1, scaleMobile: 1,
+        color: 0x8064d8, backgroundColor: 0x08090d,
+        points: isMobile ? 6 : 10,
+        maxDistance: isMobile ? 15 : 21,
+        spacing: isMobile ? 23 : 18,
+        showDots: true
+      });
+      host.classList.add('vanta-ready');
+    } catch (error) {
+      console.warn('Vanta background could not initialize; using static fallback.', error);
+      host.classList.add('vanta-fallback');
+    }
+
+    return () => {
+      if (effect && typeof effect.destroy === 'function') effect.destroy();
+      host.classList.remove('vanta-ready');
+    };
   }, []);
 
   async function analyze(e) {
