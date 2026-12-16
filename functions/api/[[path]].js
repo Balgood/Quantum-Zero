@@ -196,45 +196,66 @@ function stripHtml(html) {
 async function enrichContractMentions(items) {
   return Promise.all(items.map(async item => {
     if (item.chain !== "Solana") return item;
-    try {
-      const rpc = await fetch("https://api.mainnet-beta.solana.com", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          jsonrpc: "2.0",
-          id: 1,
-          method: "getAccountInfo",
-          params: [item.address, { encoding: "jsonParsed", commitment: "finalized" }]
-        }),
-        signal: AbortSignal.timeout(8000)
-      });
-      if (!rpc.ok) return { ...item, verification: "unavailable" };
-      const payload = await rpc.json();
-      const account = payload?.result?.value;
-      if (!account) return { ...item, verification: "not_found" };
-      const parsed = account.data?.parsed;
-      const owner = account.owner || "";
-      const tokenPrograms = [
-        "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
-        "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"
-      ];
-      const isMint = tokenPrograms.includes(owner) && parsed?.type === "mint";
-      if (!isMint) return { ...item, verification: "account_exists_not_token_mint" };
-      const info = parsed.info || {};
-      return {
-        ...item,
-        verification: "verified_mint",
-        token: {
-          supply: info.supply || null,
-          decimals: Number.isInteger(info.decimals) ? info.decimals : null,
-          mint_authority: info.mintAuthority || null,
-          freeze_authority: info.freezeAuthority || null
-        },
-        explorer_url: `https://explorer.solana.com/address/${item.address}`
-      };
-    } catch {
-      return { ...item, verification: "unavailable" };
+
+    // Public Solana RPC endpoints can rate-limit or temporarily reject requests.
+    // Try independent providers before reporting verification as unavailable.
+    const rpcEndpoints = [
+      "https://api.mainnet-beta.solana.com",
+      "https://solana-rpc.publicnode.com",
+      "https://solana.drpc.org"
+    ];
+
+    for (const endpoint of rpcEndpoints) {
+      try {
+        const rpc = await fetch(endpoint, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            jsonrpc: "2.0",
+            id: 1,
+            method: "getAccountInfo",
+            params: [item.address, { encoding: "jsonParsed", commitment: "confirmed" }]
+          }),
+          signal: AbortSignal.timeout(6500)
+        });
+        if (!rpc.ok) continue;
+
+        const payload = await rpc.json();
+        if (payload?.error || !payload || !Object.prototype.hasOwnProperty.call(payload, "result")) continue;
+
+        const account = payload.result?.value;
+        if (!account) return { ...item, verification: "not_found" };
+
+        const parsed = account.data?.parsed;
+        const owner = account.owner || "";
+        const tokenPrograms = [
+          "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+          "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"
+        ];
+        const isMint = tokenPrograms.includes(owner) && parsed?.type === "mint";
+
+        if (!isMint) {
+          return { ...item, verification: "account_exists_not_token_mint" };
+        }
+
+        const info = parsed.info || {};
+        return {
+          ...item,
+          verification: "verified_mint",
+          token: {
+            supply: info.supply || null,
+            decimals: Number.isInteger(info.decimals) ? info.decimals : null,
+            mint_authority: info.mintAuthority || null,
+            freeze_authority: info.freezeAuthority || null
+          },
+          explorer_url: `https://explorer.solana.com/address/${item.address}`
+        };
+      } catch {
+        // Try the next independent RPC provider.
+      }
     }
+
+    return { ...item, verification: "unavailable" };
   }));
 }
 
