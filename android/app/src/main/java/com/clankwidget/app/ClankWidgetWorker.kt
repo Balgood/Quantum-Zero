@@ -6,6 +6,7 @@ import androidx.work.WorkerParameters
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.ExistingWorkPolicy
 import androidx.work.WorkManager
+import androidx.work.workDataOf
 import androidx.glance.appwidget.GlanceAppWidgetManager
 
 class ClankWidgetWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
@@ -18,7 +19,12 @@ class ClankWidgetWorker(context: Context, params: WorkerParameters) : CoroutineW
             }
             return Result.success()
         }
-        return if (runAttemptCount < 2) Result.retry() else Result.failure()
+        val message = result.exceptionOrNull()?.message ?: "Unknown market data error"
+        return if (runAttemptCount < 2) {
+            Result.retry()
+        } else {
+            Result.failure(workDataOf("error" to message))
+        }
     }
 
     companion object {
