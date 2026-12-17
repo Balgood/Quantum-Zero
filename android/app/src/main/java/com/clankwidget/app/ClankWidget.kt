@@ -23,7 +23,6 @@ import androidx.glance.layout.Row
 import androidx.glance.layout.Spacer
 import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
-import androidx.glance.layout.defaultWeight
 import androidx.glance.layout.height
 import androidx.glance.layout.padding
 import androidx.glance.layout.width
@@ -83,7 +82,7 @@ class ClankWidget : GlanceAppWidget() {
                                 }
                             }
                             Spacer(modifier = GlanceModifier.width(7.dp))
-                            Column(modifier = GlanceModifier.defaultWeight()) {
+                            Column(modifier = GlanceModifier.width(if (wide) 130.dp else 68.dp)) {
                                 Text(token.name, maxLines = 1, style = TextStyle(color = ColorProvider(White), fontSize = if (wide) 11.sp else 9.sp, fontWeight = FontWeight.Bold))
                                 Text("$" + token.symbol, maxLines = 1, style = TextStyle(color = ColorProvider(Muted), fontSize = 8.sp))
                             }
