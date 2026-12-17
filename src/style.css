@@ -278,3 +278,11 @@ button:focus-visible,a:focus-visible,.token-row:focus-visible{outline:2px solid 
  .studio-controls{grid-template-columns:1fr 1fr;gap:17px}
  .studio-control:nth-child(4),.studio-saved,.studio-done{grid-column:1/-1}
 }
+
+/* Keep Widget Studio reachable when the desktop device rail is collapsed. */
+.mobile-studio-launch{display:none}
+@media(max-width:760px){
+ .rail .mobile-studio-launch{display:flex;align-items:center;justify-content:center;gap:5px;height:36px;padding:0 10px;border:1px solid #35513f;border-radius:6px;background:#10251b;color:#00d992;white-space:nowrap}
+ .mobile-studio-launch span{font-size:14px;line-height:1}
+ .mobile-studio-launch b{font:8px var(--mono);letter-spacing:.7px}
+}
