@@ -160,6 +160,7 @@ button:focus-visible,a:focus-visible,.token-row:focus-visible{outline:2px solid 
 .feature-data-foot span{display:grid;gap:5px;font-size:7px;color:#829083}
 .feature-data-foot b{font:10px var(--mono);color:#e2e8df}
 @media(max-width:760px){
+ .intro-row{display:block;padding-top:38px}
  .intro-aside{width:100%;min-height:0;margin:24px 0 0}
  .radar-panel{padding:13px 14px 11px}
  .radar-panel-main{padding:16px 0 13px;gap:18px}
