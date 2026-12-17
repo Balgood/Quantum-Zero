@@ -5,8 +5,10 @@ function pct(v){let n=num(v);return n===null?'—':(n>0?'+':'')+n.toFixed(2)+'%'
 function norm(r,i=0,related=null){
  const t=r?.token||r?.tokenData||r||{},a=r?.attributes||r?.pool?.attributes||{},m=r?.market||r?.marketData||r?.poolMarketData||t?.market||{},rel=r?.relationships?.base_token?.data;
  const linked=related?.get?.(rel?.id)||{},ta=linked?.attributes||{};
- const address=pick(t,['tokenAddress','address','contractAddress','token_address'],pick(r,['tokenAddress','address','contractAddress'],pick(ta,['address','token_address'],'')));
- const symbol=pick(t,['symbol','ticker'],pick(r,['symbol','ticker'],pick(ta,['symbol'],'TOKEN')));
+ const relId=String(rel?.id||'');
+ const idAddress=(relId.match(/0x[a-fA-F0-9]{40}/)||[])[0]||'';
+ const address=pick(t,['tokenAddress','address','contractAddress','token_address'],pick(r,['tokenAddress','address','contractAddress'],pick(ta,['address','token_address','tokenAddress'],idAddress)));
+ const symbol=pick(t,['symbol','ticker'],pick(r,['symbol','ticker'],pick(ta,['symbol','ticker'],'TOKEN')));
  const changes=a.price_change_percentage||a.priceChangePercentage||{};
  const volumes=a.volume_usd||a.volumeUsd||{};
  const tx=a.transactions||{};
@@ -21,11 +23,22 @@ function norm(r,i=0,related=null){
  deployed,chainId:String(pick(t,['chainId','chain_id'],pick(r,['chainId','chain_id'],pick(a,['chain_id'], '8453')))),poolAddress:pick(a,['address'],''),transactions24h:tx.h24||null
  };
 }
-function list(p){if(Array.isArray(p))return p;for(let k of['tokens','results','items','data','trending','pools']){if(Array.isArray(p?.[k]))return p[k];if(Array.isArray(p?.data?.[k]))return p.data[k]}return[]}
+function list(p){if(Array.isArray(p))return p;for(let k of['tokens','results','items','data','trending','pools']){if(Array.isArray(p?.[k]))return p[k];if(Array.isArray(p?.data?.[k]))return p.data[k];if(Array.isArray(p?.data?.data?.[k]))return p.data.data[k]}return[]}
 function trendingList(payload){
- const rows=list(payload),included=Array.isArray(payload?.included)?payload.included:Array.isArray(payload?.data?.included)?payload.data.included:[];
+ const root=payload?.data&& !Array.isArray(payload.data)?payload.data:payload;
+ const rows=list(root);
+ const included=Array.isArray(root?.included)?root.included:Array.isArray(payload?.included)?payload.included:[];
  const related=new Map(included.map(x=>[x.id,x]));
- return rows.map((x,i)=>norm(x,i,related)).filter(x=>x.address||x.name!=='TOKEN');
+ return rows.map((x,i)=>{
+  const tokenRel=x?.relationships?.base_token?.data;
+  const quoteRel=x?.relationships?.quote_token?.data;
+  const linked=related.get(tokenRel?.id)||{};
+  const attrs=linked.attributes||{};
+  const poolId=String(x?.id||'');
+  const address=(attrs.address||attrs.token_address||attrs.tokenAddress||(String(tokenRel?.id||'').match(/0x[a-fA-F0-9]{40}/)||[])[0]||'');
+  const poolChain=poolId.split('_')[0]||'';
+  return norm({...x,token:{...(x.token||{}),address,symbol:attrs.symbol||x.token?.symbol,name:attrs.name||x.token?.name,chainId:attrs.chain_id||poolChain}},i,related);
+ }).filter(x=>/^0x[a-fA-F0-9]{40}$/.test(x.address||''));
 }
 function Mark({t,size=''}){return <span className={'token-mark '+size}>{t.image?<img src={t.image} alt="" loading="lazy" onError={e=>e.currentTarget.style.display='none'}/>:<span>{(t.symbol||'?')[0]}</span>}</span>}
 function App(){const bgRef=useRef(null);useEffect(()=>{if(!bgRef.current)return;let effect;try{effect=NET({el:bgRef.current,THREE,mouseControls:true,touchControls:true,gyroControls:false,minHeight:200,minWidth:200,scale:1,scaleMobile:.8,color:0x00d992,backgroundColor:0x101010,points:7,maxDistance:19,spacing:19,showDots:false});}catch(e){console.warn('Vanta background unavailable',e)}return()=>effect?.destroy?.()},[]);const[chain,setChain]=useState('8453'),[tab,setTab]=useState('trending'),[trend,setTrend]=useState([]),[latest,setLatest]=useState([]),[watch,setWatch]=useState(()=>{try{return JSON.parse(localStorage.getItem('cw-watch')||'[]')}catch{return[]}}),[query,setQuery]=useState(''),[results,setResults]=useState([]),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[searching,setSearching]=useState(false),[error,setError]=useState(''),[updated,setUpdated]=useState(null),[selected,setSelected]=useState(null);
