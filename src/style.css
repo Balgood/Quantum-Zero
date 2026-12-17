@@ -286,3 +286,48 @@ button:focus-visible,a:focus-visible,.token-row:focus-visible{outline:2px solid 
  .mobile-studio-launch span{font-size:14px;line-height:1}
  .mobile-studio-launch b{font:8px var(--mono);letter-spacing:.7px}
 }
+
+
+/* Mobile navigation: place the brand on its own row and fit all destinations. */
+@media(max-width:760px){
+  .rail{
+    display:grid;
+    grid-template-columns:repeat(4,minmax(0,1fr));
+    align-items:center;
+    gap:7px;
+    padding:12px 12px 10px;
+    overflow:hidden;
+  }
+  .rail .brand{
+    grid-column:1/-1;
+    width:max-content;
+    min-width:0;
+    margin:0 0 3px;
+  }
+  .rail>.rail-link,
+  .rail>.mobile-studio-launch{
+    width:100%;
+    min-width:0;
+    height:38px;
+    padding:0 3px;
+    justify-content:center;
+    gap:5px;
+    white-space:nowrap;
+    overflow:hidden;
+  }
+  .rail>.rail-link span,
+  .rail>.mobile-studio-launch b{
+    min-width:0;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    font-size:8px;
+    letter-spacing:0;
+  }
+  .rail>.rail-link svg{flex:0 0 auto;font-size:14px}
+  .rail>.mobile-studio-launch span{flex:0 0 auto;font-size:13px}
+}
+@media(max-width:360px){
+  .rail{gap:5px;padding-left:9px;padding-right:9px}
+  .rail>.rail-link,.rail>.mobile-studio-launch{gap:3px}
+  .rail>.rail-link span,.rail>.mobile-studio-launch b{font-size:7px}
+}
