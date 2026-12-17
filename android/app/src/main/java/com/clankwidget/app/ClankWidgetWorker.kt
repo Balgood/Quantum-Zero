@@ -12,7 +12,10 @@ class ClankWidgetWorker(context: Context, params: WorkerParameters) : CoroutineW
     override suspend fun doWork(): Result {
         val result = ClankData.refresh(applicationContext)
         if (result.isSuccess) {
-            ClankWidget().updateAll(applicationContext)
+            val manager = GlanceAppWidgetManager(applicationContext)
+            manager.getGlanceIds(ClankWidget::class.java).forEach { widgetId ->
+                ClankWidget().update(applicationContext, widgetId)
+            }
             return Result.success()
         }
         return if (runAttemptCount < 2) Result.retry() else Result.failure()
