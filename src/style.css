@@ -331,3 +331,6 @@ button:focus-visible,a:focus-visible,.token-row:focus-visible{outline:2px solid 
   .rail>.rail-link,.rail>.mobile-studio-launch{gap:3px}
   .rail>.rail-link span,.rail>.mobile-studio-launch b{font-size:7px}
 }
+
+.studio-export{min-height:40px;border:1px solid #3b5143;border-radius:6px;background:#18231b;color:#c9d6c9;font:600 9px var(--mono);letter-spacing:.8px;transition:border-color .18s,background .18s,color .18s}.studio-export:hover{border-color:#00a978;background:#10251c;color:#00d992}.studio-controls .studio-export,.studio-controls .studio-done{width:100%}
+@media(max-width:680px){.studio-controls .studio-export,.studio-controls .studio-done{grid-column:1/-1}}
