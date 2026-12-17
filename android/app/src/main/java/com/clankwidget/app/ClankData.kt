@@ -11,6 +11,8 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.text.DecimalFormat
 import java.text.DecimalFormatSymbols
+import java.math.BigDecimal
+import java.math.MathContext
 import java.util.Locale
 
 data class TokenSnapshot(
@@ -232,7 +234,7 @@ object ClankData {
             abs >= 1_000_000 -> "$" + fixed(value / 1_000_000, 2) + "M"
             abs >= 1_000 -> "$" + fixed(value / 1_000, 1) + "K"
             abs >= 1 -> "$" + DecimalFormat("#,##0.##", DecimalFormatSymbols(Locale.US)).format(value)
-            else -> "$" + DecimalFormat("#,##0.################", DecimalFormatSymbols(Locale.US)).apply { maximumSignificantDigits = 3 }.format(value)
+            else -> "$" + BigDecimal.valueOf(value).round(MathContext(3)).stripTrailingZeros().toPlainString()
         }
     }
 
