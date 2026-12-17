@@ -81,6 +81,15 @@ object ClankData {
                 ?: token.optJSONObject("marketData")
                 ?: nested.optJSONObject("market")
                 ?: JSONObject()
+            val attributes = token.optJSONObject("attributes")
+                ?: token.optJSONObject("pool")?.optJSONObject("attributes")
+                ?: JSONObject()
+            val priceChanges = attributes.optJSONObject("price_change_percentage")
+                ?: attributes.optJSONObject("priceChangePercentage")
+                ?: JSONObject()
+            val volumeUsd = attributes.optJSONObject("volume_usd")
+                ?: attributes.optJSONObject("volumeUsd")
+                ?: JSONObject()
             val name = first(nested, "name", "tokenName", "token_name")
                 .ifBlank { first(token, "name", "tokenName", "token_name", "symbol") }
                 .ifBlank { "Clanker token" }
@@ -88,11 +97,14 @@ object ClankData {
                 .ifBlank { first(token, "symbol", "ticker") }
                 .ifBlank { "TOKEN" }
             val price = money(first(market, "priceUsd", "priceUSD", "price")
-                .ifBlank { first(token, "priceUsd", "priceUSD", "price") })
+                .ifBlank { first(token, "priceUsd", "priceUSD", "price") }
+                .ifBlank { first(attributes, "base_token_price_usd", "token_price_usd") })
             val changeRaw = first(market, "priceChange24h", "priceChange24hPercent", "change24h")
                 .ifBlank { first(token, "priceChange24h", "priceChange24hPercent", "change24h") }
+                .ifBlank { first(priceChanges, "h24", "24h") }
             val volume = money(first(market, "volume24h", "volume24hUsd", "volumeUSD24h", "volume")
-                .ifBlank { first(token, "volume24h", "volume24hUsd", "volumeUSD24h") })
+                .ifBlank { first(token, "volume24h", "volume24hUsd", "volumeUSD24h") }
+                .ifBlank { first(volumeUsd, "h24", "24h") })
             val snapshot = TokenSnapshot(name, symbol, price, percent(changeRaw), volume)
             context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
                 .putString("name", snapshot.name)
