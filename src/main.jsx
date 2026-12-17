@@ -30,14 +30,17 @@ function trendingList(payload){
  const included=Array.isArray(root?.included)?root.included:Array.isArray(payload?.included)?payload.included:[];
  const related=new Map(included.map(x=>[x.id,x]));
  return rows.map((x,i)=>{
-  const tokenRel=x?.relationships?.base_token?.data;
-  const quoteRel=x?.relationships?.quote_token?.data;
-  const linked=related.get(tokenRel?.id)||{};
-  const attrs=linked.attributes||{};
-  const poolId=String(x?.id||'');
-  const address=(attrs.address||attrs.token_address||attrs.tokenAddress||(String(tokenRel?.id||'').match(/0x[a-fA-F0-9]{40}/)||[])[0]||'');
-  const poolChain=poolId.split('_')[0]||'';
-  return norm({...x,token:{...(x.token||{}),address,symbol:attrs.symbol||x.token?.symbol,name:attrs.name||x.token?.name,chainId:attrs.chain_id||poolChain}},i,related);
+  const token=x?.token||x?.tokenData||x?.token_data||x?.baseToken||x?.base_token||{};
+  const attrs=x?.attributes||x?.pool?.attributes||{};
+  const rel=x?.relationships?.base_token?.data;
+  const linked=related.get(rel?.id)||{};
+  const ta=linked.attributes||{};
+  const relAddress=(String(rel?.id||'').match(/0x[a-fA-F0-9]{40}/)||[])[0]||'';
+  const address=pick(token,['address','tokenAddress','token_address','contractAddress','contract_address'],pick(x,['address','tokenAddress','token_address','contractAddress','contract_address'],pick(ta,['address','token_address','tokenAddress','contract_address'],relAddress)));
+  const symbol=pick(token,['symbol','ticker','tokenSymbol','token_symbol'],pick(x,['symbol','ticker','tokenSymbol','token_symbol'],pick(ta,['symbol','ticker','tokenSymbol','token_symbol'],'')));
+  const name=pick(token,['name','tokenName','token_name'],pick(x,['name','tokenName','token_name'],pick(ta,['name','tokenName','token_name'],symbol)));
+  const poolChain=String(x?.id||'').split('_')[0]||'8453';
+  return norm({...x,token:{...token,address,symbol,name,chainId:pick(token,['chainId','chain_id'],pick(ta,['chain_id'],poolChain))}},i,related);
  }).filter(x=>/^0x[a-fA-F0-9]{40}$/.test(x.address||''));
 }
 function Mark({t,size=''}){return <span className={'token-mark '+size}>{t.image?<img src={t.image} alt="" loading="lazy" onError={e=>e.currentTarget.style.display='none'}/>:<span>{(t.symbol||'?')[0]}</span>}</span>}
