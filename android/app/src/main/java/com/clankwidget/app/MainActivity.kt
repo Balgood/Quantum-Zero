@@ -1,21 +1,21 @@
 package com.clankwidget.app
 
-import android.app.Activity
 import android.os.Bundle
-import android.content.Intent
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
-import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
+import androidx.work.WorkInfo
 import java.util.concurrent.TimeUnit
 import org.json.JSONObject
 
 class MainActivity : ComponentActivity() {
+    private lateinit var status: TextView
+
     private val importConfig = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
             try {
@@ -26,10 +26,10 @@ class MainActivity : ComponentActivity() {
                     "This is not a ClankWidget configuration file"
                 }
                 ClankData.saveConfig(this, config)
-                Toast.makeText(this, "Widget settings imported", Toast.LENGTH_LONG).show()
+                status.text = "Settings imported. Updating market data…"
                 ClankWidgetWorker.enqueueNow(this)
             } catch (e: Exception) {
-                Toast.makeText(this, "Import failed: ${e.message}", Toast.LENGTH_LONG).show()
+                status.text = "Import failed: ${e.message ?: "Unknown error"}"
             }
         }
     }
@@ -60,22 +60,55 @@ class MainActivity : ComponentActivity() {
         val refresh = Button(this).apply {
             text = "REFRESH MARKET DATA"
             setOnClickListener {
+                status.text = "Refreshing market data…"
                 ClankWidgetWorker.enqueueNow(this@MainActivity)
-                Toast.makeText(this@MainActivity, "Refreshing market data…", Toast.LENGTH_SHORT).show()
             }
+        }
+        status = TextView(this).apply {
+            text = "Preparing market data…"
+            textSize = 13f
+            setTextColor(android.graphics.Color.rgb(0, 217, 146))
+            setPadding(0, 16, 0, 8)
         }
         val help = TextView(this).apply {
             text = "To add the widget: long-press an empty area on your Android home screen, open Widgets, find ClankWidget, and drag it onto the screen. Android controls background refresh frequency; use the refresh action for an immediate update."
             textSize = 13f
             setTextColor(android.graphics.Color.LTGRAY)
-            setPadding(0, 28, 0, 0)
+            setPadding(0, 20, 0, 0)
         }
         root.addView(title)
         root.addView(description)
         root.addView(import)
         root.addView(refresh)
+        root.addView(status)
         root.addView(help)
         setContentView(root)
+        observeRefresh()
+    }
+
+    private fun observeRefresh() {
+        WorkManager.getInstance(this)
+            .getWorkInfosForUniqueWorkLiveData("clankwidget-manual-refresh")
+            .observe(this) { workInfos ->
+                val work = workInfos.firstOrNull() ?: return@observe
+                when (work.state) {
+                    WorkInfo.State.ENQUEUED, WorkInfo.State.BLOCKED ->
+                        status.text = "Waiting to refresh market data…"
+                    WorkInfo.State.RUNNING ->
+                        status.text = "Connecting to Clanker…"
+                    WorkInfo.State.SUCCEEDED -> {
+                        val updated = java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT)
+                            .format(java.util.Date())
+                        status.text = "Market data updated · $updated"
+                    }
+                    WorkInfo.State.FAILED -> {
+                        val reason = work.outputData.getString("error")
+                            ?: "Clanker API did not return usable market data."
+                        status.text = "Update failed: $reason"
+                    }
+                    WorkInfo.State.CANCELLED -> status.text = "Update cancelled."
+                }
+            }
     }
 
     private fun scheduleRefresh() {
