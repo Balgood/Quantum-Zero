@@ -7,13 +7,13 @@ function norm(r,i=0,related=null){
  const linked=related?.get?.(rel?.id)||{},ta=linked?.attributes||{};
  const relId=String(rel?.id||'');
  const idAddress=(relId.match(/0x[a-fA-F0-9]{40}/)||[])[0]||'';
- const address=pick(t,['tokenAddress','address','contractAddress','token_address'],pick(r,['tokenAddress','address','contractAddress'],pick(ta,['address','token_address','tokenAddress'],idAddress)));
- const symbol=pick(t,['symbol','ticker'],pick(r,['symbol','ticker'],pick(ta,['symbol','ticker'],'TOKEN')));
+ const address=pick(t,['tokenAddress','address','contractAddress','token_address','contract_address'],pick(r,['tokenAddress','address','contractAddress'],pick(ta,['address','token_address','tokenAddress'],idAddress)));
+ const symbol=pick(t,['symbol','ticker','tokenSymbol','token_symbol'],pick(r,['symbol','ticker','tokenSymbol','token_symbol'],pick(ta,['symbol','ticker','tokenSymbol','token_symbol'],'TOKEN')));
  const changes=a.price_change_percentage||a.priceChangePercentage||{};
  const volumes=a.volume_usd||a.volumeUsd||{};
  const tx=a.transactions||{};
  const deployed=pick(t,['deployedAt','createdAt','timestamp'],pick(a,['pool_created_at','created_at'],pick(r,['deployedAt','createdAt','timestamp'],null)));
- return {id:address||r?.id||symbol+i,address,symbol,name:pick(t,['name'],pick(r,['name'],pick(ta,['name'],symbol))),image:pick(t,['imgUrl','imageUrl','image_url','image','logoURI','logo'],pick(r,['imgUrl','imageUrl','image_url','image','logoURI','logo'],pick(ta,['image_url','imageUrl','image'],'') )),
+ return {id:address||r?.id||symbol+i,address,symbol,name:pick(t,['name','tokenName','token_name'],pick(r,['name','tokenName','token_name'],pick(ta,['name','tokenName','token_name'],symbol))),image:pick(t,['imgUrl','imageUrl','image_url','image','logoURI','logo'],pick(r,['imgUrl','imageUrl','image_url','image','logoURI','logo'],pick(ta,['image_url','imageUrl','image'],'') )),
  price:pick(m,['priceUsd','priceUSD','price','tokenPrice'],pick(r,['priceUsd','priceUSD','price'],pick(t,['priceUsd','price'],pick(a,['base_token_price_usd','token_price_usd'],null)))),
  change:pick(m,['priceChange24h','priceChange24hPercent','change24h','change24hPercent'],pick(r,['priceChange24h','priceChange24hPercent','change24h'],pick(changes,['h24','24h'],null))),
  change1h:pick(changes,['h1','1h'],null),change4h:pick(changes,['h4','4h'],null),change12h:pick(changes,['h12','12h'],null),change24h:pick(changes,['h24','24h'],pick(r,['priceChange24h','priceChange24hPercent'],null)),
