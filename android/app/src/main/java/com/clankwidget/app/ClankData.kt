@@ -177,9 +177,9 @@ object ClankData {
             .ifBlank { symbol }
 
         val metadata = token.optJSONObject("metadata") ?: row.optJSONObject("metadata") ?: JSONObject()
-        var image = pick(token, "img_url", "imgUrl", "image_url", "imageUrl", "token_image", "tokenImage", "logo_url", "logoUrl", "logoURI", "image", "logo")
-            .ifBlank { pick(row, "img_url", "imgUrl", "image_url", "imageUrl", "token_image", "tokenImage", "logo_url", "logoUrl", "logoURI", "image", "logo") }
-            .ifBlank { pick(metadata, "image", "image_url", "imageUrl", "image_uri", "imageUri", "media", "img_url") }
+        var image = pickImage(token, "img_url", "imgUrl", "image_url", "imageUrl", "token_image", "tokenImage", "logo_url", "logoUrl", "logoURI", "image", "logo")
+            .ifBlank { pickImage(row, "img_url", "imgUrl", "image_url", "imageUrl", "token_image", "tokenImage", "logo_url", "logoUrl", "logoURI", "image", "logo") }
+            .ifBlank { pickImage(metadata, "image", "image_url", "imageUrl", "image_uri", "imageUri", "media", "img_url") }
         if (image.startsWith("ipfs://")) image = "https://www.clanker.world/ipfs/" + image.removePrefix("ipfs://").removePrefix("ipfs/")
         if (image.startsWith("ar://")) image = "https://arweave.net/" + image.removePrefix("ar://")
 
@@ -193,9 +193,8 @@ object ClankData {
         val change1h = pick(changes, "h1", "1h")
         val change4h = pick(changes, "h4", "4h")
         val change12h = pick(changes, "h12", "12h")
-        val change24h = pick(market, "priceChange24h", "priceChange24hPercent", "change24h", "change24hPercent")
+        val change24h = pick(changes, "h24", "24h")
             .ifBlank { pick(row, "priceChange24h", "priceChange24hPercent", "change24h") }
-            .ifBlank { pick(changes, "h24", "24h") }
         val volume = pick(market, "volume24h", "volume24hUsd", "volumeUSD24h", "volume")
             .ifBlank { pick(row, "volume24h", "volume24hUsd", "volumeUSD24h") }
             .ifBlank { pick(volumes, "h24", "24h") }
@@ -209,6 +208,20 @@ object ClankData {
         if (name.isBlank() || symbol.isBlank() || address.isBlank()) return null
         return TokenSnapshot(name, symbol, address, image, cash(price), pct(change1h), pct(change4h),
             pct(change12h), pct(change24h), cash(volume), cash(liquidity), cash(cap))
+    }
+
+    private fun pickImage(obj: JSONObject, vararg keys: String): String {
+        for (key in keys) {
+            val value = obj.opt(key) ?: continue
+            if (value == JSONObject.NULL) continue
+            if (value is JSONObject) {
+                val nested = pick(value, "url", "uri", "src")
+                if (nested.isNotBlank()) return nested
+            } else if (value !is JSONArray && value.toString().isNotBlank()) {
+                return value.toString()
+            }
+        }
+        return ""
     }
 
     private fun pick(obj: JSONObject, vararg keys: String): String {
