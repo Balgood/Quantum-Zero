@@ -83,7 +83,7 @@ class ClankWidget : GlanceAppWidget() {
                     ) {
                         Column {
                             Text(snapshot.name, maxLines = 1, style = TextStyle(color = ColorProvider(White), fontSize = 14.sp, fontWeight = FontWeight.Bold))
-                            Text("$${snapshot.symbol}", style = TextStyle(color = ColorProvider(Muted), fontSize = 10.sp))
+                            Text("\${snapshot.symbol}", style = TextStyle(color = ColorProvider(Muted), fontSize = 10.sp))
                         }
                         Spacer(modifier = GlanceModifier.width(10.dp))
                         Text(snapshot.price, style = TextStyle(color = ColorProvider(White), fontSize = 16.sp, fontWeight = FontWeight.Bold))
