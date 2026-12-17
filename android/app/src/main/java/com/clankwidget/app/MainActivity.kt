@@ -4,6 +4,7 @@ import android.os.Bundle
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.work.ExistingPeriodicWorkPolicy
@@ -60,8 +61,15 @@ class MainActivity : ComponentActivity() {
         val refresh = Button(this).apply {
             text = "REFRESH MARKET DATA"
             setOnClickListener {
-                status.text = "Refreshing market data…"
-                ClankWidgetWorker.enqueueNow(this@MainActivity)
+                // Immediate feedback confirms that Android delivered the tap to this button.
+                status.text = "Button tap detected · requesting market refresh…"
+                Toast.makeText(this@MainActivity, "Refresh button detected", Toast.LENGTH_SHORT).show()
+                try {
+                    ClankWidgetWorker.enqueueNow(this@MainActivity)
+                } catch (e: Exception) {
+                    status.text = "Could not queue refresh: ${e.message ?: e.javaClass.simpleName}"
+                    Toast.makeText(this@MainActivity, "Refresh could not be queued", Toast.LENGTH_LONG).show()
+                }
             }
         }
         status = TextView(this).apply {
