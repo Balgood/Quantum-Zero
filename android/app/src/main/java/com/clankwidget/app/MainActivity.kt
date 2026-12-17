@@ -27,7 +27,7 @@ class MainActivity : ComponentActivity() {
                 }
                 ClankData.saveConfig(this, config)
                 Toast.makeText(this, "Widget settings imported", Toast.LENGTH_LONG).show()
-                ClankWidget().updateAll(this)
+                ClankWidgetWorker.enqueueNow(this)
             } catch (e: Exception) {
                 Toast.makeText(this, "Import failed: ${e.message}", Toast.LENGTH_LONG).show()
             }
