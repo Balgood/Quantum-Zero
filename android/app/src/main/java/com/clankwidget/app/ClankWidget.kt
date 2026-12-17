@@ -17,7 +17,6 @@ import androidx.glance.appwidget.action.ActionCallback
 import androidx.glance.appwidget.action.actionRunCallback
 import androidx.glance.appwidget.provideContent
 import androidx.glance.background
-import androidx.glance.cornerRadius
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Column
 import androidx.glance.layout.Row
@@ -26,6 +25,7 @@ import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
 import androidx.glance.layout.padding
+import androidx.glance.layout.width
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
@@ -56,9 +56,7 @@ class ClankWidget : GlanceAppWidget() {
                 modifier = GlanceModifier
                     .fillMaxSize()
                     .background(ColorProvider(Canvas))
-                    .cornerRadius(18.dp)
-                    .padding(14.dp)
-,
+                    .padding(14.dp),
                 verticalAlignment = Alignment.Vertical.Top
             ) {
                 Row(
@@ -83,17 +81,18 @@ class ClankWidget : GlanceAppWidget() {
                         modifier = GlanceModifier.fillMaxWidth(),
                         verticalAlignment = Alignment.Vertical.CenterVertically
                     ) {
-                        Column(modifier = GlanceModifier.width(8.dp)) {
+                        Column {
                             Text(snapshot.name, maxLines = 1, style = TextStyle(color = ColorProvider(White), fontSize = 14.sp, fontWeight = FontWeight.Bold))
                             Text("$${snapshot.symbol}", style = TextStyle(color = ColorProvider(Muted), fontSize = 10.sp))
                         }
+                        Spacer(modifier = GlanceModifier.width(10.dp))
                         Text(snapshot.price, style = TextStyle(color = ColorProvider(White), fontSize = 16.sp, fontWeight = FontWeight.Bold))
                     }
                     if (config.optBoolean("showChange", true) || (wide && config.optBoolean("showVolume", true))) {
                         Spacer(modifier = GlanceModifier.height(10.dp))
                         Row(modifier = GlanceModifier.fillMaxWidth()) {
                             if (config.optBoolean("showChange", true)) {
-                                Column(modifier = GlanceModifier.width(8.dp)) {
+                                Column {
                                     Text("24H CHANGE", style = TextStyle(color = ColorProvider(Muted), fontSize = 8.sp))
                                     Text(
                                         snapshot.change,
@@ -106,7 +105,8 @@ class ClankWidget : GlanceAppWidget() {
                                 }
                             }
                             if (wide && config.optBoolean("showVolume", true)) {
-                                Column(modifier = GlanceModifier.width(8.dp)) {
+                                Spacer(modifier = GlanceModifier.width(18.dp))
+                                Column {
                                     Text("24H VOLUME", style = TextStyle(color = ColorProvider(Muted), fontSize = 8.sp))
                                     Text(snapshot.volume, style = TextStyle(color = ColorProvider(White), fontSize = 12.sp, fontWeight = FontWeight.Bold))
                                 }
@@ -115,7 +115,7 @@ class ClankWidget : GlanceAppWidget() {
                     }
                 }
 
-                Spacer(modifier = GlanceModifier.width(8.dp))
+                Spacer(modifier = GlanceModifier.height(8.dp))
                 Row(
                     modifier = GlanceModifier.fillMaxWidth(),
                     verticalAlignment = Alignment.Vertical.CenterVertically
