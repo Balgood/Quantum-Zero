@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">ClankWidget</string>
+    <string name="widget_description">Live Clanker token market snapshot for Base.</string>
+</resources>
