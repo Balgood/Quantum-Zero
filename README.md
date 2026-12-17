@@ -1,39 +1,48 @@
 # ClankWidget
 
-Clanker ecosystem market desk and companion-widget foundation.
+Clanker ecosystem market desk and native widget companion.
 
-## Stack
+## Web app
 - React + Vite
 - Cloudflare Pages Functions
 - Clanker.world public API (no API key)
-- Installable PWA foundation
+- Responsive market desk, token search, watchlist and Widget Studio
 
-## Features
-- Trending and latest Clanker token feeds
-- Network selector, token search and local watchlist
-- Token market snapshot and 60-second refresh
-- Read-only Base wallet analyzer: ETH balance, address type, explorer labels and recent transactions
-- Responsive desktop and mobile market desk
+## Android companion
+The native Android project lives in `android/` and uses Kotlin, Jetpack Glance and WorkManager.
 
-## Data
-- GET https://www.clanker.world/api/tokens/trending
-- GET https://www.clanker.world/api/tokens
-- GET https://www.clanker.world/api/tokens/{address}/market
-- GET /api/wallet/{address} — Base Blockscout public explorer data
+- Base network (chain ID 8453)
+- Resizable home-screen widget with compact and wide layouts
+- Shows the current trending token, price, 24-hour change and volume
+- Lime, blue and amber accent settings
+- Imports the `clankwidget-config.json` file exported by Widget Studio
+- Manual refresh plus a 30-minute periodic refresh request (Android may defer background work to protect battery)
 
-Missing market values are shown as unavailable rather than estimated. Wallet analysis is read-only; it never requests a wallet connection, signature or transaction. Explorer labels and verification flags are metadata, not safety or ownership guarantees. Public explorer availability and rate limits may change.
+### Build the APK
+Open the `android/` directory in Android Studio, or run:
+
+```bash
+gradle :app:assembleDebug
+```
+
+The debug APK is written to `android/app/build/outputs/apk/debug/app-debug.apk`.
+
+GitHub Actions also builds the debug APK when files in `android/` change. Download it from the workflow run's Artifacts section as `clankwidget-android-debug`.
+
+### Install and add the widget
+1. Install the debug APK on your Android phone.
+2. Open ClankWidget once and optionally import your exported JSON configuration.
+3. Long-press an empty area of the home screen, open Widgets, find ClankWidget, then drag it onto the home screen.
+4. Use the refresh action on the widget when you want to request an immediate update.
+
+The app does not request wallet access, signatures or transactions. It reads public token data only.
+
+## Windows
+The Windows Widgets Board companion is not included in this Android build. It needs a separate Windows App SDK widget provider and will be developed separately.
 
 ## Development
-\`\`\`bash
+```bash
 npm install
 npm run dev
 npm run build
-\`\`\`
-
-## Roadmap
-1. Market desk and watchlist
-2. Android home-screen widget companion
-3. Windows widget companion
-4. Per-widget layout, refresh and network preferences
-
-The website is the control center. Native Android and Windows widgets are separate companion surfaces; a PWA alone does not create native home-screen or Windows Widgets Board widgets.
+```
