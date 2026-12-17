@@ -23,6 +23,7 @@ import androidx.glance.layout.Row
 import androidx.glance.layout.Spacer
 import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
+import androidx.glance.layout.defaultWeight
 import androidx.glance.layout.height
 import androidx.glance.layout.padding
 import androidx.glance.layout.width
@@ -47,7 +48,7 @@ class ClankWidget : GlanceAppWidget() {
         provideContent {
             val accent = Color(0xFF00D992)
             val wide = LocalSize.current.width >= 250.dp
-            val maxRows = if (wide) 4 else 2
+            val maxRows = if (wide) 3 else 2
 
             Column(
                 modifier = GlanceModifier.fillMaxSize().background(ColorProvider(Canvas)).padding(12.dp),
@@ -93,13 +94,26 @@ class ClankWidget : GlanceAppWidget() {
                             }
                         }
                         if (wide) {
+                            Row(modifier = GlanceModifier.fillMaxWidth().padding(start = 34.dp, bottom = 1.dp)) {
+                                Text("1H ", style = TextStyle(color = ColorProvider(Muted), fontSize = 7.sp))
+                                Text(token.change1h, style = TextStyle(color = ColorProvider(White), fontSize = 7.sp))
+                                Spacer(modifier = GlanceModifier.width(6.dp))
+                                Text("4H ", style = TextStyle(color = ColorProvider(Muted), fontSize = 7.sp))
+                                Text(token.change4h, style = TextStyle(color = ColorProvider(White), fontSize = 7.sp))
+                                Spacer(modifier = GlanceModifier.width(6.dp))
+                                Text("12H ", style = TextStyle(color = ColorProvider(Muted), fontSize = 7.sp))
+                                Text(token.change12h, style = TextStyle(color = ColorProvider(White), fontSize = 7.sp))
+                                Spacer(modifier = GlanceModifier.width(6.dp))
+                                Text("24H ", style = TextStyle(color = ColorProvider(Muted), fontSize = 7.sp))
+                                Text(token.change24h, style = TextStyle(color = ColorProvider(if (token.change24h.startsWith("-")) Color(0xFFFF7777) else accent), fontSize = 7.sp))
+                            }
                             Row(modifier = GlanceModifier.fillMaxWidth().padding(start = 34.dp, bottom = 2.dp)) {
                                 Text("VOL ", style = TextStyle(color = ColorProvider(Muted), fontSize = 7.sp))
                                 Text(token.volume, style = TextStyle(color = ColorProvider(White), fontSize = 7.sp))
-                                Spacer(modifier = GlanceModifier.width(8.dp))
+                                Spacer(modifier = GlanceModifier.width(7.dp))
                                 Text("LIQ ", style = TextStyle(color = ColorProvider(Muted), fontSize = 7.sp))
                                 Text(token.liquidity, style = TextStyle(color = ColorProvider(White), fontSize = 7.sp))
-                                Spacer(modifier = GlanceModifier.width(8.dp))
+                                Spacer(modifier = GlanceModifier.width(7.dp))
                                 Text("MCAP ", style = TextStyle(color = ColorProvider(Muted), fontSize = 7.sp))
                                 Text(token.marketCap, style = TextStyle(color = ColorProvider(White), fontSize = 7.sp))
                             }
