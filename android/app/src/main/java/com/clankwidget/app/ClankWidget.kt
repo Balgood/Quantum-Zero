@@ -82,18 +82,18 @@ class ClankWidget : GlanceAppWidget() {
                         verticalAlignment = Alignment.Vertical.CenterVertically
                     ) {
                         Column {
-                            Text(snapshot.name, maxLines = 1, style = TextStyle(color = ColorProvider(White), fontSize = 14.sp, fontWeight = FontWeight.Bold))
-                            Text("\${snapshot.symbol}", style = TextStyle(color = ColorProvider(Muted), fontSize = 10.sp))
+                            Text(snapshot.name, maxLines = 1, style = TextStyle(color = ColorProvider(White), fontSize = if (wide) 14.sp else 12.sp, fontWeight = FontWeight.Bold))
+                            Text("$" + snapshot.symbol, maxLines = 1, style = TextStyle(color = ColorProvider(Muted), fontSize = 10.sp))
                         }
                         Spacer(modifier = GlanceModifier.width(10.dp))
-                        Text(snapshot.price, style = TextStyle(color = ColorProvider(White), fontSize = 16.sp, fontWeight = FontWeight.Bold))
+                        Text(snapshot.price, maxLines = 1, style = TextStyle(color = ColorProvider(White), fontSize = if (wide) 15.sp else 11.sp, fontWeight = FontWeight.Bold))
                     }
                     if (config.optBoolean("showChange", true) || (wide && config.optBoolean("showVolume", true))) {
                         Spacer(modifier = GlanceModifier.height(10.dp))
                         Row(modifier = GlanceModifier.fillMaxWidth()) {
                             if (config.optBoolean("showChange", true)) {
                                 Column {
-                                    Text("24H CHANGE", style = TextStyle(color = ColorProvider(Muted), fontSize = 8.sp))
+                                    Text("24H CHANGE", maxLines = 1, style = TextStyle(color = ColorProvider(Muted), fontSize = 8.sp))
                                     Text(
                                         snapshot.change,
                                         style = TextStyle(
@@ -107,7 +107,7 @@ class ClankWidget : GlanceAppWidget() {
                             if (wide && config.optBoolean("showVolume", true)) {
                                 Spacer(modifier = GlanceModifier.width(18.dp))
                                 Column {
-                                    Text("24H VOLUME", style = TextStyle(color = ColorProvider(Muted), fontSize = 8.sp))
+                                    Text("24H VOLUME", maxLines = 1, style = TextStyle(color = ColorProvider(Muted), fontSize = 8.sp))
                                     Text(snapshot.volume, style = TextStyle(color = ColorProvider(White), fontSize = 12.sp, fontWeight = FontWeight.Bold))
                                 }
                             }
