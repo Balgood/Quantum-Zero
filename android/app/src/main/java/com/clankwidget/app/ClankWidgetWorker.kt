@@ -1,0 +1,31 @@
+package com.clankwidget.app
+
+import android.content.Context
+import androidx.work.CoroutineWorker
+import androidx.work.WorkerParameters
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.ExistingWorkPolicy
+import androidx.work.WorkManager
+import androidx.glance.appwidget.GlanceAppWidgetManager
+
+class ClankWidgetWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
+    override suspend fun doWork(): Result {
+        val result = ClankData.refresh(applicationContext)
+        if (result.isSuccess) {
+            ClankWidget().updateAll(applicationContext)
+            return Result.success()
+        }
+        return if (runAttemptCount < 2) Result.retry() else Result.failure()
+    }
+
+    companion object {
+        fun enqueueNow(context: Context) {
+            val request = OneTimeWorkRequestBuilder<ClankWidgetWorker>().build()
+            WorkManager.getInstance(context).enqueueUniqueWork(
+                "clankwidget-manual-refresh",
+                ExistingWorkPolicy.REPLACE,
+                request
+            )
+        }
+    }
+}
