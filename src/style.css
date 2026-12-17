@@ -175,3 +175,46 @@ button:focus-visible,a:focus-visible,.token-row:focus-visible{outline:2px solid 
  .feature-data-foot{gap:10px}
 }
 @media(max-width:390px){.intro-aside{margin-top:20px}.feature-data-foot span{font-size:6px}.feature-data-identity small{max-width:110px}}
+
+/* Simplified mobile-first hierarchy: content before decoration. */
+.intro-row{display:block;min-height:0;padding:46px 0 25px}
+.intro-row h1{margin:16px 0 12px;font-size:clamp(42px,5vw,64px);line-height:.98}
+.intro-copy{font-size:14px;line-height:1.6}
+.intro-aside,.feature-art{display:none!important}
+.search-row{display:block;margin:0 0 22px}
+.search-box{max-width:none;height:56px}
+.search-hint{margin-top:11px}
+.market-strip{min-height:58px;margin-bottom:22px;flex-wrap:wrap}
+.strip-label{padding-right:15px}
+.strip-stat{padding:0 14px}
+.strip-source{display:none}
+.feature-stage{display:block;min-height:0;margin:0 0 34px;border:1px solid #343a34;border-radius:10px;background:#141714;box-shadow:none}
+.feature-copy{padding:22px 22px 21px}
+.feature-kicker{font-size:9px}
+.feature-token{margin:20px 0 15px}
+.feature-token h2{font-size:25px;line-height:1.12}
+.feature-price{font-size:clamp(30px,7vw,39px);letter-spacing:-1.5px}
+.feature-copy>p{max-width:520px;margin:13px 0 18px;font-size:13px;line-height:1.55;color:#a1a99f}
+.feature-actions{display:flex;gap:10px;flex-wrap:wrap}
+.feature-actions button{min-height:42px}
+.list-heading{margin-bottom:16px}
+.list-heading h2{font-size:24px}
+@media(max-width:760px){
+ .intro-row{padding:30px 0 22px}
+ .intro-row h1{font-size:46px;letter-spacing:-2.8px}
+ .intro-copy{font-size:13px}
+ .search-row{margin-bottom:18px}
+ .search-box{height:52px}
+ .market-strip{min-height:58px;margin-bottom:20px;gap:0}
+ .strip-label{width:100%;padding:0 0 10px;font-size:8px}
+ .strip-stat{padding:0 13px 0 0;margin-right:13px}
+ .strip-stat span{font-size:7px}
+ .strip-stat strong{font-size:13px}
+ .feature-stage{margin-bottom:30px}
+ .feature-copy{padding:19px 17px}
+ .feature-token{margin:17px 0 13px}
+ .feature-token h2{font-size:23px}
+ .feature-price{font-size:31px}
+ .feature-copy>p{font-size:12px;margin:11px 0 16px}
+ .feature-actions button{min-height:40px}
+}
