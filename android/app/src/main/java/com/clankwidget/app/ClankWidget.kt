@@ -7,7 +7,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
-import androidx.glance.LocalContext
+import androidx.glance.Image
 import androidx.glance.LocalSize
 import androidx.glance.action.ActionParameters
 import androidx.glance.action.clickable
@@ -30,6 +30,7 @@ import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
+import androidx.glance.ImageProvider
 
 private val Canvas = Color(0xFF111614)
 private val Muted = Color(0xFF89958F)
@@ -37,96 +38,80 @@ private val White = Color(0xFFF1F5F2)
 
 class ClankWidget : GlanceAppWidget() {
     override val sizeMode = SizeMode.Responsive(
-        setOf(DpSize(180.dp, 100.dp), DpSize(300.dp, 160.dp))
+        setOf(DpSize(180.dp, 100.dp), DpSize(300.dp, 210.dp), DpSize(300.dp, 300.dp))
     )
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
+        val tokens = ClankData.cached(context)
+        val logos = tokens.take(5).associate { it.address to ClankData.cachedLogo(context, it) }
         provideContent {
-            val appContext = LocalContext.current
-            val snapshot = ClankData.cached(appContext)
-            val config = ClankData.config(appContext)
-            val accent = when (config.optString("accent")) {
-                "blue" -> Color(0xFF73A7FF)
-                "amber" -> Color(0xFFFFC16B)
-                else -> Color(0xFF00D992)
-            }
+            val accent = Color(0xFF00D992)
             val wide = LocalSize.current.width >= 250.dp
+            val maxRows = if (wide) 4 else 2
 
             Column(
-                modifier = GlanceModifier
-                    .fillMaxSize()
-                    .background(ColorProvider(Canvas))
-                    .padding(14.dp),
+                modifier = GlanceModifier.fillMaxSize().background(ColorProvider(Canvas)).padding(12.dp),
                 verticalAlignment = Alignment.Vertical.Top
             ) {
-                Row(
-                    modifier = GlanceModifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.Vertical.CenterVertically
-                ) {
-                    Text(
-                        "●  CLANKWIDGET",
-                        style = TextStyle(color = ColorProvider(accent), fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                    )
-                    Spacer(modifier = GlanceModifier.width(8.dp))
-                    Text("BASE", style = TextStyle(color = ColorProvider(Muted), fontSize = 9.sp))
+                Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.Vertical.CenterVertically) {
+                    Text("●  CLANKER TRENDING", style = TextStyle(color = ColorProvider(accent), fontSize = 10.sp, fontWeight = FontWeight.Bold))
+                    Spacer(modifier = GlanceModifier.width(6.dp))
+                    Text("BASE", style = TextStyle(color = ColorProvider(Muted), fontSize = 8.sp))
                 }
-                Spacer(modifier = GlanceModifier.height(12.dp))
-
-                if (snapshot == null) {
-                    Text("Waiting for market data", style = TextStyle(color = ColorProvider(White), fontSize = 15.sp, fontWeight = FontWeight.Bold))
-                    Spacer(modifier = GlanceModifier.height(5.dp))
-                    Text("Tap refresh to load Clanker trending.", style = TextStyle(color = ColorProvider(Muted), fontSize = 11.sp))
-                } else {
-                    Row(
-                        modifier = GlanceModifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.Vertical.CenterVertically
-                    ) {
-                        Column {
-                            Text(snapshot.name, maxLines = 1, style = TextStyle(color = ColorProvider(White), fontSize = if (wide) 14.sp else 12.sp, fontWeight = FontWeight.Bold))
-                            Text("$" + snapshot.symbol, maxLines = 1, style = TextStyle(color = ColorProvider(Muted), fontSize = 10.sp))
-                        }
-                        Spacer(modifier = GlanceModifier.width(10.dp))
-                        Text(snapshot.price, maxLines = 1, style = TextStyle(color = ColorProvider(White), fontSize = if (wide) 15.sp else 11.sp, fontWeight = FontWeight.Bold))
-                    }
-                    if (config.optBoolean("showChange", true) || (wide && config.optBoolean("showVolume", true))) {
-                        Spacer(modifier = GlanceModifier.height(10.dp))
-                        Row(modifier = GlanceModifier.fillMaxWidth()) {
-                            if (config.optBoolean("showChange", true)) {
-                                Column {
-                                    Text("24H CHANGE", maxLines = 1, style = TextStyle(color = ColorProvider(Muted), fontSize = 8.sp))
-                                    Text(
-                                        snapshot.change,
-                                        style = TextStyle(
-                                            color = ColorProvider(if (snapshot.change.startsWith("-")) Color(0xFFFF7777) else accent),
-                                            fontSize = 12.sp,
-                                            fontWeight = FontWeight.Bold
-                                        )
-                                    )
-                                }
-                            }
-                            if (wide && config.optBoolean("showVolume", true)) {
-                                Spacer(modifier = GlanceModifier.width(18.dp))
-                                Column {
-                                    Text("24H VOLUME", maxLines = 1, style = TextStyle(color = ColorProvider(Muted), fontSize = 8.sp))
-                                    Text(snapshot.volume, style = TextStyle(color = ColorProvider(White), fontSize = 12.sp, fontWeight = FontWeight.Bold))
-                                }
-                            }
-                        }
-                    }
-                }
-
                 Spacer(modifier = GlanceModifier.height(8.dp))
-                Row(
-                    modifier = GlanceModifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.Vertical.CenterVertically
-                ) {
-                    Text("CLANKER · PUBLIC DATA", style = TextStyle(color = ColorProvider(Muted), fontSize = 8.sp))
-                    Spacer(modifier = GlanceModifier.width(8.dp))
-                    Text(
-                        "↻ REFRESH",
-                        modifier = GlanceModifier.clickable(actionRunCallback<RefreshWidgetAction>()),
-                        style = TextStyle(color = ColorProvider(accent), fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                    )
+                if (tokens.isEmpty()) {
+                    Text("Loading Clanker Trending…", style = TextStyle(color = ColorProvider(White), fontSize = 13.sp, fontWeight = FontWeight.Bold))
+                    Text("Open ClankWidget to sync the live feed.", style = TextStyle(color = ColorProvider(Muted), fontSize = 9.sp))
+                } else {
+                    tokens.take(maxRows).forEachIndexed { index, token ->
+                        Row(
+                            modifier = GlanceModifier.fillMaxWidth().padding(vertical = 4.dp),
+                            verticalAlignment = Alignment.Vertical.CenterVertically
+                        ) {
+                            val bitmap = logos[token.address]
+                            if (bitmap != null) {
+                                Image(provider = ImageProvider(bitmap), contentDescription = token.name,
+                                    modifier = GlanceModifier.width(27.dp).height(27.dp))
+                            } else {
+                                Column(
+                                    modifier = GlanceModifier.width(27.dp).height(27.dp).background(ColorProvider(Color(0xFF25332D))).padding(3.dp),
+                                    horizontalAlignment = Alignment.Horizontal.CenterHorizontally,
+                                    verticalAlignment = Alignment.Vertical.CenterVertically
+                                ) {
+                                    Text(token.symbol.take(2).uppercase(), style = TextStyle(color = ColorProvider(accent), fontSize = 9.sp, fontWeight = FontWeight.Bold))
+                                }
+                            }
+                            Spacer(modifier = GlanceModifier.width(7.dp))
+                            Column(modifier = GlanceModifier.defaultWeight()) {
+                                Text(token.name, maxLines = 1, style = TextStyle(color = ColorProvider(White), fontSize = if (wide) 11.sp else 9.sp, fontWeight = FontWeight.Bold))
+                                Text("$" + token.symbol, maxLines = 1, style = TextStyle(color = ColorProvider(Muted), fontSize = 8.sp))
+                            }
+                            Spacer(modifier = GlanceModifier.width(5.dp))
+                            Column(horizontalAlignment = Alignment.Horizontal.End) {
+                                Text(token.price, maxLines = 1, style = TextStyle(color = ColorProvider(White), fontSize = if (wide) 10.sp else 8.sp, fontWeight = FontWeight.Bold))
+                                Text(token.change24h, maxLines = 1, style = TextStyle(color = ColorProvider(if (token.change24h.startsWith("-")) Color(0xFFFF7777) else accent), fontSize = 8.sp))
+                            }
+                        }
+                        if (wide) {
+                            Row(modifier = GlanceModifier.fillMaxWidth().padding(start = 34.dp, bottom = 2.dp)) {
+                                Text("VOL ", style = TextStyle(color = ColorProvider(Muted), fontSize = 7.sp))
+                                Text(token.volume, style = TextStyle(color = ColorProvider(White), fontSize = 7.sp))
+                                Spacer(modifier = GlanceModifier.width(8.dp))
+                                Text("LIQ ", style = TextStyle(color = ColorProvider(Muted), fontSize = 7.sp))
+                                Text(token.liquidity, style = TextStyle(color = ColorProvider(White), fontSize = 7.sp))
+                                Spacer(modifier = GlanceModifier.width(8.dp))
+                                Text("MCAP ", style = TextStyle(color = ColorProvider(Muted), fontSize = 7.sp))
+                                Text(token.marketCap, style = TextStyle(color = ColorProvider(White), fontSize = 7.sp))
+                            }
+                        }
+                    }
+                }
+                Spacer(modifier = GlanceModifier.height(4.dp))
+                Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.Vertical.CenterVertically) {
+                    Text("CLANKER.WORLD DATA", style = TextStyle(color = ColorProvider(Muted), fontSize = 7.sp))
+                    Spacer(modifier = GlanceModifier.width(6.dp))
+                    Text("↻ REFRESH", modifier = GlanceModifier.clickable(actionRunCallback<RefreshWidgetAction>()),
+                        style = TextStyle(color = ColorProvider(accent), fontSize = 8.sp, fontWeight = FontWeight.Bold))
                 }
             }
         }
