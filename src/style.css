@@ -115,3 +115,5 @@ html,body,#root{background:#101010;color:#f2f2f2}body{background:#101010}.app-sh
 .wallet-identity{padding:14px 12px}.wallet-identity strong{font-size:14px}
 }
 @media(max-width:390px){.wallet-panel-head h2{font-size:27px}.wallet-type{font-size:7px}.wallet-metrics strong{font-size:11px}}
+
+@media(max-width:760px){.rail-link:last-of-type span:last-child{display:none}.rail-link:last-of-type{width:36px;justify-content:center;padding:0}.wallet-nav-mark{flex:0 0 16px}}
