@@ -22,7 +22,6 @@ import androidx.glance.layout.Alignment
 import androidx.glance.layout.Column
 import androidx.glance.layout.Row
 import androidx.glance.layout.Spacer
-import androidx.glance.layout.defaultWeight
 import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
@@ -59,7 +58,7 @@ class ClankWidget : GlanceAppWidget() {
                     .background(ColorProvider(Canvas))
                     .cornerRadius(18.dp)
                     .padding(14.dp)
-                    .clickable(actionStartActivity<MainActivity>()),
+,
                 verticalAlignment = Alignment.Vertical.Top
             ) {
                 Row(
@@ -70,7 +69,7 @@ class ClankWidget : GlanceAppWidget() {
                         "●  CLANKWIDGET",
                         style = TextStyle(color = ColorProvider(accent), fontSize = 10.sp, fontWeight = FontWeight.Bold)
                     )
-                    Spacer(modifier = GlanceModifier.defaultWeight())
+                    Spacer(modifier = GlanceModifier.width(8.dp))
                     Text("BASE", style = TextStyle(color = ColorProvider(Muted), fontSize = 9.sp))
                 }
                 Spacer(modifier = GlanceModifier.height(12.dp))
@@ -84,7 +83,7 @@ class ClankWidget : GlanceAppWidget() {
                         modifier = GlanceModifier.fillMaxWidth(),
                         verticalAlignment = Alignment.Vertical.CenterVertically
                     ) {
-                        Column(modifier = GlanceModifier.defaultWeight()) {
+                        Column(modifier = GlanceModifier.width(8.dp)) {
                             Text(snapshot.name, maxLines = 1, style = TextStyle(color = ColorProvider(White), fontSize = 14.sp, fontWeight = FontWeight.Bold))
                             Text("$${snapshot.symbol}", style = TextStyle(color = ColorProvider(Muted), fontSize = 10.sp))
                         }
@@ -94,7 +93,7 @@ class ClankWidget : GlanceAppWidget() {
                         Spacer(modifier = GlanceModifier.height(10.dp))
                         Row(modifier = GlanceModifier.fillMaxWidth()) {
                             if (config.optBoolean("showChange", true)) {
-                                Column(modifier = GlanceModifier.defaultWeight()) {
+                                Column(modifier = GlanceModifier.width(8.dp)) {
                                     Text("24H CHANGE", style = TextStyle(color = ColorProvider(Muted), fontSize = 8.sp))
                                     Text(
                                         snapshot.change,
@@ -107,7 +106,7 @@ class ClankWidget : GlanceAppWidget() {
                                 }
                             }
                             if (wide && config.optBoolean("showVolume", true)) {
-                                Column(modifier = GlanceModifier.defaultWeight()) {
+                                Column(modifier = GlanceModifier.width(8.dp)) {
                                     Text("24H VOLUME", style = TextStyle(color = ColorProvider(Muted), fontSize = 8.sp))
                                     Text(snapshot.volume, style = TextStyle(color = ColorProvider(White), fontSize = 12.sp, fontWeight = FontWeight.Bold))
                                 }
@@ -116,13 +115,13 @@ class ClankWidget : GlanceAppWidget() {
                     }
                 }
 
-                Spacer(modifier = GlanceModifier.defaultWeight())
+                Spacer(modifier = GlanceModifier.width(8.dp))
                 Row(
                     modifier = GlanceModifier.fillMaxWidth(),
                     verticalAlignment = Alignment.Vertical.CenterVertically
                 ) {
                     Text("CLANKER · PUBLIC DATA", style = TextStyle(color = ColorProvider(Muted), fontSize = 8.sp))
-                    Spacer(modifier = GlanceModifier.defaultWeight())
+                    Spacer(modifier = GlanceModifier.width(8.dp))
                     Text(
                         "↻ REFRESH",
                         modifier = GlanceModifier.clickable(actionRunCallback<RefreshWidgetAction>()),
