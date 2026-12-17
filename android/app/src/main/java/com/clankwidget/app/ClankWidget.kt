@@ -1,54 +1,43 @@
 package com.clankwidget.app
 
 import android.content.Context
-import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
+import androidx.glance.LocalContext
+import androidx.glance.LocalSize
+import androidx.glance.action.ActionCallback
 import androidx.glance.action.ActionParameters
 import androidx.glance.action.actionRunCallback
 import androidx.glance.action.actionStartActivity
+import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
-import androidx.glance.appwidget.action.ActionCallback
-import androidx.glance.appwidget.action.actionRunCallback
-import androidx.glance.appwidget.provideContent
 import androidx.glance.appwidget.SizeMode
-import androidx.glance.appwidget.LocalSize
+import androidx.glance.appwidget.action.actionRunCallback
+import androidx.glance.appwidget.action.actionStartActivity
+import androidx.glance.appwidget.provideContent
+import androidx.glance.background
+import androidx.glance.cornerRadius
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Column
 import androidx.glance.layout.Row
 import androidx.glance.layout.Spacer
+import androidx.glance.layout.defaultWeight
 import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
 import androidx.glance.layout.padding
-import androidx.glance.layout.width
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
-import androidx.glance.unit.DpSize
-import androidx.glance.background
-import androidx.glance.cornerRadius
-import androidx.glance.clickable
-import androidx.glance.LocalContext
-import androidx.glance.color.ColorProvider
-import androidx.glance.action.actionStartActivity
-import androidx.glance.text.TextAlign
-import androidx.glance.unit.ColorProvider
-import androidx.glance.unit.FixedColorProvider
-import androidx.glance.appwidget.action.actionRunCallback
-import androidx.glance.layout.defaultWeight
-import androidx.glance.unit.ColorProvider
-import androidx.glance.layout.wrapContentHeight
-import androidx.glance.text.TextDecoration
-import androidx.glance.text.TextAlign
-import androidx.glance.unit.ColorProvider
-import androidx.glance.appwidget.action.actionRunCallback
-import androidx.glance.layout.Alignment
 
-private val Canvas = androidx.compose.ui.graphics.Color(0xFF111614)
-private val Muted = androidx.compose.ui.graphics.Color(0xFF89958F)
-private val White = androidx.compose.ui.graphics.Color(0xFFF1F5F2)
+private val Canvas = Color(0xFF111614)
+private val Muted = Color(0xFF89958F)
+private val White = Color(0xFFF1F5F2)
 
 class ClankWidget : GlanceAppWidget() {
     override val sizeMode = SizeMode.Responsive(
@@ -57,18 +46,20 @@ class ClankWidget : GlanceAppWidget() {
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         provideContent {
-            val snapshot = ClankData.cached(LocalContext.current)
-            val config = ClankData.config(LocalContext.current)
+            val appContext = LocalContext.current
+            val snapshot = ClankData.cached(appContext)
+            val config = ClankData.config(appContext)
             val accent = when (config.optString("accent")) {
-                "blue" -> androidx.compose.ui.graphics.Color(0xFF73A7FF)
-                "amber" -> androidx.compose.ui.graphics.Color(0xFFFFC16B)
-                else -> androidx.compose.ui.graphics.Color(0xFF00D992)
+                "blue" -> Color(0xFF73A7FF)
+                "amber" -> Color(0xFFFFC16B)
+                else -> Color(0xFF00D992)
             }
             val wide = LocalSize.current.width >= 250.dp
+
             Column(
                 modifier = GlanceModifier
                     .fillMaxSize()
-                    .background(Canvas)
+                    .background(ColorProvider(Canvas))
                     .cornerRadius(18.dp)
                     .padding(14.dp)
                     .clickable(actionStartActivity<MainActivity>()),
@@ -79,16 +70,14 @@ class ClankWidget : GlanceAppWidget() {
                     verticalAlignment = Alignment.Vertical.CenterVertically
                 ) {
                     Text(
-                        text = "●  CLANKWIDGET",
+                        "●  CLANKWIDGET",
                         style = TextStyle(color = ColorProvider(accent), fontSize = 10.sp, fontWeight = FontWeight.Bold)
                     )
                     Spacer(modifier = GlanceModifier.defaultWeight())
-                    Text(
-                        text = "BASE",
-                        style = TextStyle(color = ColorProvider(Muted), fontSize = 9.sp, fontWeight = FontWeight.Medium)
-                    )
+                    Text("BASE", style = TextStyle(color = ColorProvider(Muted), fontSize = 9.sp))
                 }
                 Spacer(modifier = GlanceModifier.height(12.dp))
+
                 if (snapshot == null) {
                     Text("Waiting for market data", style = TextStyle(color = ColorProvider(White), fontSize = 15.sp, fontWeight = FontWeight.Bold))
                     Spacer(modifier = GlanceModifier.height(5.dp))
@@ -110,7 +99,14 @@ class ClankWidget : GlanceAppWidget() {
                             if (config.optBoolean("showChange", true)) {
                                 Column(modifier = GlanceModifier.defaultWeight()) {
                                     Text("24H CHANGE", style = TextStyle(color = ColorProvider(Muted), fontSize = 8.sp))
-                                    Text(snapshot.change, style = TextStyle(color = ColorProvider(if (snapshot.change.startsWith("-")) androidx.compose.ui.graphics.Color(0xFFFF7777) else accent), fontSize = 12.sp, fontWeight = FontWeight.Bold))
+                                    Text(
+                                        snapshot.change,
+                                        style = TextStyle(
+                                            color = ColorProvider(if (snapshot.change.startsWith("-")) Color(0xFFFF7777) else accent),
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                    )
                                 }
                             }
                             if (wide && config.optBoolean("showVolume", true)) {
@@ -122,6 +118,7 @@ class ClankWidget : GlanceAppWidget() {
                         }
                     }
                 }
+
                 Spacer(modifier = GlanceModifier.defaultWeight())
                 Row(
                     modifier = GlanceModifier.fillMaxWidth(),
@@ -129,7 +126,11 @@ class ClankWidget : GlanceAppWidget() {
                 ) {
                     Text("CLANKER · PUBLIC DATA", style = TextStyle(color = ColorProvider(Muted), fontSize = 8.sp))
                     Spacer(modifier = GlanceModifier.defaultWeight())
-                    Text("↻ REFRESH", modifier = GlanceModifier.clickable(actionRunCallback<RefreshWidgetAction>()), style = TextStyle(color = ColorProvider(accent), fontSize = 9.sp, fontWeight = FontWeight.Bold))
+                    Text(
+                        "↻ REFRESH",
+                        modifier = GlanceModifier.clickable(actionRunCallback<RefreshWidgetAction>()),
+                        style = TextStyle(color = ColorProvider(accent), fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                    )
                 }
             }
         }
