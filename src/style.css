@@ -1008,3 +1008,66 @@ button:focus-visible,a:focus-visible,.token-row:focus-visible{outline:2px solid 
  .clankshort-app .cs-modern-select>summary{min-height:40px;padding:8px 10px;font-size:9px}
  .clankshort-app .cs-select-menu{max-height:200px}
 }
+
+
+/* CLANKSHORT — professional editing workstation */
+.clankshort-app .video-page-editor{max-width:none}
+.clankshort-app .video-workspace-pro{
+ display:grid;grid-template-columns:210px minmax(300px,1fr) 320px;
+ grid-template-rows:minmax(440px,auto) auto;gap:18px;align-items:stretch;
+}
+.clankshort-app .cs-media-rail,.clankshort-app .video-preview-column,.clankshort-app .video-editor{
+ min-width:0;background:#211723;border:1px solid #65445a;border-radius:5px;
+ box-shadow:0 12px 34px #08050b66,inset 0 1px #ffffff0b;
+}
+.clankshort-app .cs-media-rail{grid-column:1;grid-row:1;padding:16px;display:flex;flex-direction:column;gap:16px}
+.clankshort-app .cs-rail-head,.clankshort-app .cs-monitor-head{display:flex;flex-direction:column;gap:5px}
+.clankshort-app .cs-rail-head span,.clankshort-app .cs-monitor-head span{font-size:9px;letter-spacing:.16em;color:#ff9bc9;font-weight:800}
+.clankshort-app .cs-rail-head b,.clankshort-app .cs-monitor-head b{font-size:17px;color:#fff1f8;letter-spacing:-.03em}
+.clankshort-app .cs-import-tile{min-height:112px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:7px;padding:14px;background:#321f30;border:1px dashed #e77bad;color:#fff0f7;text-align:left;cursor:pointer}
+.clankshort-app .cs-import-tile svg{font-size:22px;color:#ff80bc}
+.clankshort-app .cs-import-tile strong{font-size:12px}
+.clankshort-app .cs-import-tile small,.clankshort-app .cs-library-list p{font-size:10px;color:#bda8b6}
+.clankshort-app .cs-library-list{display:flex;flex-direction:column;gap:5px;min-height:0}
+.clankshort-app .cs-library-list button{display:grid;grid-template-columns:22px minmax(0,1fr) auto;align-items:center;gap:7px;padding:9px 7px;background:transparent;border:1px solid transparent;color:#e9dce5;text-align:left;min-width:0;cursor:pointer}
+.clankshort-app .cs-library-list button.is-active{background:#43283d;border-color:#b9578a}
+.clankshort-app .cs-library-list button i{color:#ff9bc9;font-style:normal}
+.clankshort-app .cs-library-list button span{font-size:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.clankshort-app .cs-library-list button small{font-size:9px;color:#bda8b6}
+.clankshort-app .cs-rail-foot{margin-top:auto;padding-top:12px;border-top:1px solid #594052;display:flex;flex-direction:column;gap:6px;font-size:8px;letter-spacing:.1em;color:#c8aebd}
+.clankshort-app .video-preview-column{grid-column:2;grid-row:1;position:relative;top:auto;display:flex;flex-direction:column;align-items:center;gap:13px;padding:16px}
+.clankshort-app .cs-monitor-head{width:100%;flex-direction:row;align-items:center;justify-content:space-between}
+.clankshort-app .cs-monitor-head .video-preview-label{margin:0}
+.clankshort-app .video-canvas{max-height: min(66vh,700px);width:auto;max-width:100%;flex:1;min-height:180px}
+.clankshort-app .video-editor{display:contents}
+.clankshort-app .cs-timeline-workbench{grid-column:1/-1;grid-row:2;min-width:0;padding:16px 18px;background:#211723;border:1px solid #65445a;border-radius:5px;box-shadow:0 12px 34px #08050b66}
+.clankshort-app .cs-inspector-workbench{grid-column:3;grid-row:1;min-width:0;align-self:stretch;display:flex;flex-direction:column;gap:16px;padding:17px;background:#211723;border:1px solid #65445a;border-radius:5px;box-shadow:0 12px 34px #08050b66}
+.clankshort-app .cs-inspector-workbench>.video-field{display:flex;flex-direction:column;gap:8px}
+.clankshort-app .cs-inspector-workbench .video-export{margin-top:auto}
+.clankshort-app .cs-timeline-workbench .cs-track-stack{overflow-x:auto}
+.clankshort-app .cs-timeline-workbench .cs-track-lane{overflow-x:auto;overflow-y:hidden}
+.clankshort-app .video-page-editor .video-presets{margin-top:4px}
+.clankshort-app .video-page-editor .video-head{padding-bottom:22px}
+.clankshort-app .video-page-editor .video-head h2{font-size:clamp(38px,5vw,66px)}
+.clankshort-app .video-page-editor .video-head:after{display:none}
+@media(max-width:1120px){
+ .clankshort-app .video-workspace-pro{grid-template-columns:180px minmax(0,1fr);grid-template-rows:auto auto auto}
+ .clankshort-app .cs-media-rail{grid-column:1;grid-row:1}
+ .clankshort-app .video-preview-column{grid-column:2;grid-row:1}
+ .clankshort-app .cs-inspector-workbench{grid-column:1/-1;grid-row:2;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+ .clankshort-app .cs-inspector-workbench .video-export{grid-column:1/-1}
+ .clankshort-app .cs-timeline-workbench{grid-row:3}
+}
+@media(max-width:700px){
+ .clankshort-app .video-workspace-pro{grid-template-columns:minmax(0,1fr);grid-template-rows:auto}
+ .clankshort-app .cs-media-rail{grid-column:1;grid-row:1;padding:12px}
+ .clankshort-app .cs-import-tile{min-height:70px;flex-direction:row;align-items:center;justify-content:flex-start}
+ .clankshort-app .cs-library-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));max-height:160px;overflow:auto}
+ .clankshort-app .cs-rail-foot{flex-direction:row;justify-content:space-between}
+ .clankshort-app .video-preview-column{grid-column:1;grid-row:2;min-height:0}
+ .clankshort-app .video-canvas{max-height:58svh;min-height:0}
+ .clankshort-app .cs-inspector-workbench{grid-column:1;grid-row:3;display:flex;padding:14px}
+ .clankshort-app .cs-timeline-workbench{grid-column:1;grid-row:4;padding:13px}
+ .clankshort-app .cs-track-stack{padding:8px}
+ .clankshort-app .cs-timeline-workbench .cs-track-lane{min-height:54px}
+}
