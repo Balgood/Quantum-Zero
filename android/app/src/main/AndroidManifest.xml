@@ -2,7 +2,7 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <application
         android:allowBackup="true"
-        android:label="ClankWidget"
+        android:label="ClankShort"
         android:theme="@android:style/Theme.Material.Light.NoActionBar"
         android:usesCleartextTraffic="false">
         <activity
@@ -14,7 +14,7 @@
             </intent-filter>
         </activity>
         <receiver
-            android:name=".ClankWidgetReceiver"
+            android:name=".ClankShortReceiver"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
