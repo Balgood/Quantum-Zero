@@ -396,3 +396,17 @@ button:focus-visible,a:focus-visible,.token-row:focus-visible{outline:2px solid 
 
 .video-trim-head{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#9ba89d;font:8px var(--mono);letter-spacing:1px}.video-trim-head b{color:#00d992;font-size:9px;letter-spacing:0}.video-scene-settings input[type=range]{width:100%;accent-color:#00d992}.video-scene-settings .video-field{margin-top:2px}
 @media(max-width:680px){.video-trim-head{font-size:7px}.video-trim-head b{font-size:8px}}
+
+
+/* ClankShort is the primary workspace */
+.main-video{width:100%;max-width:none;min-width:0;padding:0 28px 36px}
+.video-page{width:100%;min-height:calc(100vh - 48px);padding:26px 0 40px}
+.video-page-editor{width:100%;max-width:1320px;margin:0 auto;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;overflow:visible;max-height:none}
+.video-page .video-head{align-items:center;padding:0 0 20px;border-bottom:1px solid #29352c}
+.video-page .video-head h2{font-size:clamp(30px,4vw,46px)}
+.video-page .video-market-return{min-height:38px;padding:0 14px;border:1px solid #354239;border-radius:5px;background:#151d17;color:#b8c5b9;font:9px var(--mono);white-space:nowrap}
+.video-page .video-pro-tools{margin-top:18px}
+.video-page .video-workspace-pro{grid-template-columns:minmax(260px,.72fr) minmax(360px,1.28fr);gap:34px}
+.video-page .video-preview-column{width:min(100%,360px)}
+.video-page .video-editor{gap:16px}
+@media(max-width:760px){.main-video{padding:0 14px 28px}.video-page{padding:16px 0 30px}.video-page-editor{padding:0}.video-page .video-head{gap:10px}.video-page .video-head p{max-width:270px}.video-page .video-market-return{font-size:8px;padding:0 9px}.video-page .video-workspace-pro{grid-template-columns:1fr;gap:22px}.video-page .video-preview-column{width:min(100%,290px)}}
