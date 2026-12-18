@@ -6,7 +6,7 @@ function ModernSelect({value,onChange,options}){
  const root=useRef(null);
  const current=options.find(o=>String(o.value)===String(value))||options[0];
  useEffect(()=>{const close=e=>{if(root.current&&!root.current.contains(e.target))root.current.open=false};document.addEventListener('pointerdown',close);return()=>document.removeEventListener('pointerdown',close)},[]);
- return <details className="cs-modern-select" ref={root}><summary><span>{current?.label??value}</span><i/></summary><div className="cs-select-menu">{options.map(o=><button type="button" key={o.value} className={String(value)===String(o.value)?'is-selected':''} onClick={()=>{onChange(o.value);if(root.current)root.current.open=false}}>{o.label}{String(value)===String(o.value)&&<b>✓</b>}</button>)}</div></details>
+ return <details className="cs-modern-select" ref={root}><summary><span>{current?.label??value}</span><i/></summary><div className="cs-select-menu">{options.map(o=><button type="button" key={o.value} className={String(value)===String(o.value)?'is-selected':''} onClick={()=>{onChange({target:{value:o.value}});if(root.current)root.current.open=false}}>{o.label}{String(value)===String(o.value)&&<b>✓</b>}</button>)}</div></details>
 }
 export default function VideoStudio({tokens=[],onClose}){
  const canvas=useRef(null),picker=useRef(null),musicPicker=useRef(null),video=useRef(null),audio=useRef(null),assets=useRef([]),audioContext=useRef(null),videoSource=useRef(null),audioSource=useRef(null),videoGain=useRef(null),musicGain=useRef(null),mixDestination=useRef(null);
