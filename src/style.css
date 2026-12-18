@@ -1289,3 +1289,40 @@ button:focus-visible,a:focus-visible,.token-row:focus-visible{outline:2px solid 
  }
  .clankshort-app .cs-library-list button{min-height:42px}
 }
+
+
+/* CLANKSHORT — horizontal swipe rail for template choices */
+.clankshort-app .cs-template-grid{
+ display:flex;flex-wrap:nowrap;gap:14px;
+ overflow-x:auto;overflow-y:hidden;
+ padding:3px 2px 13px;
+ scroll-snap-type:x mandatory;
+ scroll-padding-inline:2px;
+ overscroll-behavior-inline:contain;
+ -webkit-overflow-scrolling:touch;
+ scrollbar-width:thin;
+ scrollbar-color:#9b587c #20232b;
+}
+.clankshort-app .cs-template-card{
+ flex:0 0 clamp(210px,22vw,270px);
+ min-width:0;
+ scroll-snap-align:start;
+}
+.clankshort-app .cs-template-grid::-webkit-scrollbar{height:6px}
+.clankshort-app .cs-template-grid::-webkit-scrollbar-track{background:#20232b;border-radius:8px}
+.clankshort-app .cs-template-grid::-webkit-scrollbar-thumb{background:#80516b;border-radius:8px}
+.clankshort-app .cs-template-grid::-webkit-scrollbar-thumb:hover{background:#ff68ad}
+@media(max-width:760px){
+ .clankshort-app .cs-template-grid{
+  gap:11px;margin-right:-12px;padding-right:12px;
+  scroll-snap-type:x mandatory;
+ }
+ .clankshort-app .cs-template-card{flex:0 0 min(76vw,260px)}
+ .clankshort-app .cs-template-poster{aspect-ratio:.94/1}
+ .clankshort-app .cs-template-meta{flex-direction:column;gap:7px}
+ .clankshort-app .cs-template-meta>button{width:100%;padding:8px}
+}
+@media(max-width:370px){
+ .clankshort-app .cs-template-card{flex-basis:82vw}
+ .clankshort-app .cs-template-poster{aspect-ratio:.94/1}
+}
