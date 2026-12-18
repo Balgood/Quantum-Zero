@@ -1361,3 +1361,21 @@ button:focus-visible,a:focus-visible,.token-row:focus-visible{outline:2px solid 
  .clankshort-app .cs-timeline-tools>button{min-height:34px;padding:6px 8px;font-size:8px}
  .clankshort-app .cs-playhead-control{gap:6px}
 }
+
+
+/* Timeline direct manipulation: drag clips to reorder, pull pink edge grips to trim. */
+.clankshort-app .cs-track-lane{position:relative;align-items:stretch;gap:3px;overflow-x:auto;overflow-y:hidden;min-width:0;scrollbar-width:thin}
+.clankshort-app .cs-track-clip{position:relative;flex:0 0 auto;display:flex;align-items:center;gap:6px;min-width:74px;max-width:none;padding:0 12px;overflow:hidden;cursor:grab;user-select:none;touch-action:pan-x}
+.clankshort-app .cs-track-clip:active{cursor:grabbing}
+.clankshort-app .cs-track-clip-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;pointer-events:none}
+.clankshort-app .cs-trim-handle{position:absolute;z-index:3;top:0;bottom:0;width:10px;background:#ff70b7;opacity:.72;cursor:ew-resize;touch-action:none}
+.clankshort-app .cs-trim-handle:after{content:"";position:absolute;top:50%;left:4px;width:2px;height:13px;border-radius:2px;background:#291522;transform:translateY(-50%)}
+.clankshort-app .cs-trim-handle:hover{opacity:1;width:13px}
+.clankshort-app .cs-trim-left{left:0;border-radius:3px 0 0 3px}
+.clankshort-app .cs-trim-right{right:0;border-radius:0 3px 3px 0}
+.clankshort-app .cs-track-clip small{flex:0 0 auto;pointer-events:none}
+@media(max-width:700px){
+ .clankshort-app .cs-track-lane{padding:5px 4px}
+ .clankshort-app .cs-track-clip{min-height:36px}
+ .clankshort-app .cs-trim-handle{width:12px;opacity:.9}
+}
