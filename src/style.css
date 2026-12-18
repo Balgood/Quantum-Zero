@@ -388,3 +388,8 @@ button:focus-visible,a:focus-visible,.token-row:focus-visible{outline:2px solid 
  .video-style-options button{min-height:34px}
  .video-export-settings{padding:9px}
 }
+
+.video-music-volume{display:grid;grid-template-columns:1fr auto;align-items:center;gap:7px;color:#9ba89d;font:8px var(--mono);letter-spacing:1px}
+.video-music-volume span{color:#00d992}
+.video-music-volume input{grid-column:1/-1;width:100%;accent-color:#00d992}
+@media(max-width:680px){.video-music-volume{gap:9px}}
