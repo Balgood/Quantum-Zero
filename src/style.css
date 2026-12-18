@@ -904,3 +904,73 @@ button:focus-visible,a:focus-visible,.token-row:focus-visible{outline:2px solid 
  .clankshort-app .video-pro-tools>button:hover,.clankshort-app .video-export:hover{filter:brightness(1.07)}
 }
 @keyframes cs-pink-glint{from{text-shadow:3px 3px 0 #09080b}to{text-shadow:3px 3px 0 #09080b,0 0 22px #ff70b755}}
+
+
+/* CLANKSHORT — dimensional 3D column dividers */
+.clankshort-app{
+  --cs-edge-light:rgba(255,235,246,.32);
+  --cs-edge-mid:rgba(255,112,183,.42);
+  --cs-edge-shadow:rgba(5,3,8,.92);
+}
+.clankshort-app .video-preview-column,
+.clankshort-app .video-editor,
+.clankshort-app .cs-track-stack{
+  border:1px solid rgba(255,166,210,.52);
+  border-top-color:rgba(255,239,248,.72);
+  border-left-color:rgba(255,213,233,.58);
+  box-shadow:
+    inset 1px 1px 0 rgba(255,255,255,.13),
+    inset -1px -1px 0 rgba(0,0,0,.58),
+    7px 7px 0 #09060b,
+    8px 8px 0 rgba(255,112,183,.20);
+}
+.clankshort-app .video-panel-title,
+.clankshort-app .video-presets,
+.clankshort-app .video-scene-settings,
+.clankshort-app .video-export-settings,
+.clankshort-app .cs-timeline-tools{
+  border-bottom:1px solid rgba(255,183,218,.48);
+  box-shadow:0 1px 0 rgba(5,3,8,.9);
+}
+.clankshort-app .cs-track-lane{
+  border:1px solid rgba(255,183,218,.32);
+  border-top-color:rgba(255,239,248,.48);
+  border-left-color:rgba(255,213,233,.4);
+  box-shadow:inset 1px 1px 0 rgba(255,255,255,.08),inset -1px -1px 0 rgba(0,0,0,.5);
+  padding:5px 6px 8px;
+}
+.clankshort-app .cs-track-clip,
+.clankshort-app .cs-text-lane .cs-track-clip,
+.clankshort-app .cs-audio-lane .cs-track-clip{
+  border:1px solid rgba(255,239,248,.78);
+  border-right-color:#5a233f;
+  border-bottom-color:#5a233f;
+  box-shadow:inset 1px 1px 0 rgba(255,255,255,.32),3px 3px 0 #09060b,4px 4px 0 rgba(255,112,183,.18);
+}
+.clankshort-app .cs-track-clip.is-active{
+  border-color:#fff0f7;
+  box-shadow:inset 1px 1px 0 #fff,inset 0 -4px var(--neo-pink),3px 3px 0 #09060b,4px 4px 0 rgba(255,112,183,.28);
+}
+.clankshort-app .video-editor input:not([type=range]),
+.clankshort-app .video-editor select,
+.clankshort-app .video-setting-grid select,
+.clankshort-app .video-export-settings select{
+  border:1px solid #09060b;
+  border-top-color:#fff0f7;
+  border-left-color:#f3b5d2;
+  box-shadow:inset 1px 1px 0 rgba(255,255,255,.4),2px 2px 0 #09060b;
+}
+.clankshort-app .video-canvas{
+  outline:1px solid rgba(255,203,229,.65);
+  outline-offset:3px;
+  box-shadow:5px 5px 0 #09060b,7px 7px 0 rgba(255,112,183,.24);
+}
+@media(max-width:900px){
+ .clankshort-app .video-preview-column,.clankshort-app .video-editor,.clankshort-app .cs-track-stack{
+   box-shadow:inset 1px 1px 0 rgba(255,255,255,.13),inset -1px -1px 0 rgba(0,0,0,.58),5px 5px 0 #09060b,6px 6px 0 rgba(255,112,183,.18);
+ }
+}
+@media(max-width:600px){
+ .clankshort-app .cs-track-lane{padding:4px 5px 7px}
+ .clankshort-app .video-canvas{outline-offset:2px}
+}
