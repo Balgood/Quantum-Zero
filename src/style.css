@@ -1326,3 +1326,23 @@ button:focus-visible,a:focus-visible,.token-row:focus-visible{outline:2px solid 
  .clankshort-app .cs-template-card{flex-basis:82vw}
  .clankshort-app .cs-template-poster{aspect-ratio:.94/1}
 }
+
+
+/* FreeCut integration — browser capability disclosure */
+.clankshort-app .cs-engine-readiness{margin:0 0 18px;border-bottom:1px solid rgba(255,111,177,.18);color:#b9b0b7;font:10px 'JetBrains Mono',monospace}
+.clankshort-app .cs-engine-readiness>summary{display:flex;align-items:center;gap:9px;min-height:34px;cursor:pointer;list-style:none;letter-spacing:1px}
+.clankshort-app .cs-engine-readiness>summary::-webkit-details-marker{display:none}
+.clankshort-app .cs-engine-readiness>summary strong{margin-left:auto;color:#ff83bd;font-size:10px;font-weight:600}
+.clankshort-app .cs-engine-readiness-dot{width:6px;height:6px;border-radius:50%;background:#ff70b7;box-shadow:0 0 9px #ff70b766}
+.clankshort-app .cs-engine-readiness-body{padding:8px 0 14px;max-width:760px}
+.clankshort-app .cs-engine-readiness-body>p{font:11px/1.6 Inter,sans-serif;color:#a69ba3;margin:0 0 10px}
+.clankshort-app .cs-engine-feature{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid rgba(255,255,255,.055)}
+.clankshort-app .cs-engine-feature>span:first-child{width:17px;height:17px;border-radius:50%;display:grid;place-items:center;font:11px Inter,sans-serif}
+.clankshort-app .cs-engine-feature .is-supported{background:#ff70b71a;color:#ff8ac3}
+.clankshort-app .cs-engine-feature .is-missing{background:#ffffff0a;color:#817781}
+.clankshort-app .cs-engine-feature>span:nth-child(2){display:grid;gap:3px;flex:1}
+.clankshort-app .cs-engine-feature b{font:600 11px Inter,sans-serif;color:#e9dfe6}
+.clankshort-app .cs-engine-feature small{font:10px Inter,sans-serif;color:#8c828b}
+.clankshort-app .cs-engine-feature em{font:9px 'JetBrains Mono',monospace;font-style:normal;color:#ff91c6;letter-spacing:.5px}
+.clankshort-app .cs-engine-readiness-note{display:block;margin-top:9px;color:#817781;font:9px/1.5 Inter,sans-serif}
+@media(max-width:600px){.clankshort-app .cs-engine-feature{gap:7px}.clankshort-app .cs-engine-feature em{font-size:8px}.clankshort-app .cs-engine-readiness>summary{font-size:9px}}
