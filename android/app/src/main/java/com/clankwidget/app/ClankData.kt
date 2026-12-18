@@ -33,7 +33,7 @@ data class TokenSnapshot(
 object ClankData {
     private const val PREFS = "clankwidget"
     // Use the same dashboard endpoint as the website. This keeps ranking, metadata,
-    // image URLs and market fields in sync with the Trending table in ClankWidget.
+    // image URLs and market fields in sync with the Trending table in ClankShort.
     private const val DASHBOARD = "https://quantum-zero.pages.dev/api/dashboard?chainId=8453"
 
     fun saveConfig(context: Context, json: JSONObject) {
@@ -95,13 +95,13 @@ object ClankData {
                 connectTimeout = 15000
                 readTimeout = 20000
                 setRequestProperty("Accept", "application/json")
-                setRequestProperty("User-Agent", "ClankWidget-Android/2.0")
+                setRequestProperty("User-Agent", "ClankShort-Android/2.0")
             }
             val body = try {
                 val code = connection.responseCode
                 if (code !in 200..299) {
                     val detail = connection.errorStream?.bufferedReader()?.use { it.readText() }?.take(180).orEmpty()
-                    error("ClankWidget website API HTTP $code ${detail}")
+                    error("ClankShort website API HTTP $code ${detail}")
                 }
                 connection.inputStream.bufferedReader().use { it.readText() }
             } finally { connection.disconnect() }
@@ -268,7 +268,7 @@ object ClankData {
         try {
             val connection = (URL(token.imageUrl).openConnection() as HttpURLConnection).apply {
                 connectTimeout = 7000; readTimeout = 7000
-                setRequestProperty("User-Agent", "ClankWidget-Android/2.0")
+                setRequestProperty("User-Agent", "ClankShort-Android/2.0")
             }
             try {
                 val bitmap = connection.inputStream.use { BitmapFactory.decodeStream(it) } ?: return
