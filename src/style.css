@@ -776,3 +776,49 @@ button:focus-visible,a:focus-visible,.token-row:focus-visible{outline:2px solid 
  .clankshort-app .video-editor{padding:14px}
  .clankshort-app .video-workspace-pro{gap:18px}
 }
+
+
+/* CLANKSHORT — subtle pink parallax depth */
+.clankshort-app{position:relative;isolation:isolate;overflow:clip}
+.clankshort-app .video-page{position:relative;isolation:isolate}
+.clankshort-app .video-page::before,
+.clankshort-app .video-page::after{
+  content:"";position:absolute;z-index:-1;pointer-events:none;display:block;
+  width:clamp(180px,32vw,440px);aspect-ratio:1;border-radius:50%;
+  filter:blur(1px);opacity:.22;will-change:transform;
+}
+.clankshort-app .video-page::before{
+  top:8vh;right:-12vw;
+  background:radial-gradient(circle at 38% 38%,#ff70b7 0%,#b83d83 24%,transparent 69%);
+}
+.clankshort-app .video-page::after{
+  top:72vh;left:-16vw;width:clamp(220px,38vw,520px);
+  background:radial-gradient(circle at 55% 45%,#a94c9a 0%,#55254e 30%,transparent 70%);
+}
+@supports (animation-timeline: scroll()){
+  .clankshort-app .video-page::before{
+    animation:cs-parallax-orb-a linear both;
+    animation-timeline:scroll(root block);
+    animation-range:0% 100%;
+  }
+  .clankshort-app .video-page::after{
+    animation:cs-parallax-orb-b linear both;
+    animation-timeline:scroll(root block);
+    animation-range:0% 100%;
+  }
+  @keyframes cs-parallax-orb-a{
+    from{transform:translate3d(0,-7vh,0) scale(.9)}
+    to{transform:translate3d(-5vw,34vh,0) scale(1.18)}
+  }
+  @keyframes cs-parallax-orb-b{
+    from{transform:translate3d(0,12vh,0) scale(1.08)}
+    to{transform:translate3d(7vw,-28vh,0) scale(.82)}
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  .clankshort-app .video-page::before,.clankshort-app .video-page::after{animation:none!important;transform:none!important}
+}
+@media(max-width:600px){
+  .clankshort-app .video-page::before{right:-32vw;opacity:.16}
+  .clankshort-app .video-page::after{left:-34vw;opacity:.14}
+}
