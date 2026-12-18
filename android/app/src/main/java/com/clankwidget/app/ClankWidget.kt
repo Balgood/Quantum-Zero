@@ -36,7 +36,7 @@ private val Canvas = Color(0xFF111614)
 private val Muted = Color(0xFF89958F)
 private val White = Color(0xFFF1F5F2)
 
-class ClankWidget : GlanceAppWidget() {
+class ClankShort : GlanceAppWidget() {
     override val sizeMode = SizeMode.Responsive(
         setOf(DpSize(180.dp, 100.dp), DpSize(300.dp, 210.dp), DpSize(300.dp, 300.dp))
     )
@@ -54,14 +54,14 @@ class ClankWidget : GlanceAppWidget() {
                 verticalAlignment = Alignment.Vertical.Top
             ) {
                 Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.Vertical.CenterVertically) {
-                    Text("●  CLANKER TRENDING", style = TextStyle(color = ColorProvider(accent), fontSize = 10.sp, fontWeight = FontWeight.Bold))
+                    Text("●  CLANKSHORT / TRENDING", style = TextStyle(color = ColorProvider(accent), fontSize = 10.sp, fontWeight = FontWeight.Bold))
                     Spacer(modifier = GlanceModifier.width(6.dp))
                     Text("BASE", style = TextStyle(color = ColorProvider(Muted), fontSize = 8.sp))
                 }
                 Spacer(modifier = GlanceModifier.height(8.dp))
                 if (tokens.isEmpty()) {
                     Text("Loading Clanker Trending…", style = TextStyle(color = ColorProvider(White), fontSize = 13.sp, fontWeight = FontWeight.Bold))
-                    Text("Open ClankWidget to sync the live feed.", style = TextStyle(color = ColorProvider(Muted), fontSize = 9.sp))
+                    Text("Open ClankShort to sync the live feed.", style = TextStyle(color = ColorProvider(Muted), fontSize = 9.sp))
                 } else {
                     tokens.take(maxRows).forEachIndexed { index, token ->
                         Row(
@@ -133,6 +133,6 @@ class ClankWidget : GlanceAppWidget() {
 
 class RefreshWidgetAction : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
-        ClankWidgetWorker.enqueueNow(context)
+        ClankShortWorker.enqueueNow(context)
     }
 }
