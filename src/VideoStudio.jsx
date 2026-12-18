@@ -34,7 +34,8 @@ export default function VideoStudio({tokens=[],onClose}){
  const playheadOffset=clips.reduce((out,c)=>{if(out.done)return out;const len=sceneLength(c),width=Math.max(74,len*timelineZoom);if(playhead>=out.time+len)return {time:out.time+len,px:out.px+width+3,done:false};return {time:out.time,px:out.px+width*(len?Math.max(0,playhead-out.time)/len:0),done:true}},{time:0,px:0,done:false}).px;
  const selectTimelineClip=id=>{let offset=0;for(const c of clips){if(c.id===id)break;offset+=sceneLength(c)}setSelected(id);seekTimeline(offset)};
  useEffect(()=>{assets.current=clips},[clips]);
- useEffect(()=>()=>{objectUrlsRef.current.forEach(url=>URL.revokeObjectURL(url));if(music)URL.revokeObjectURL(music)},[]);
+ useEffect(()=>()=>{objectUrlsRef.current.forEach(url=>URL.revokeObjectURL(url))},[]);
+ useEffect(()=>()=>{if(music)URL.revokeObjectURL(music)},[music]);
  const addFiles=e=>{const fs=Array.from(e.target.files||[]),blueprint=VIDEO_TEMPLATES.find(t=>t.id===activeTemplate)||VIDEO_TEMPLATES[0],next=fs.filter(f=>f.type.startsWith('image/')||f.type.startsWith('video/')).map((f,i)=>{const scene=blueprint.scenes[i%blueprint.scenes.length];return {id:Date.now()+Math.random()+i,url:URL.createObjectURL(f),type:f.type.startsWith('video/')?'video':'image',name:f.name,duration:scene[2],trimStart:0,trimEnd:null,mediaDuration:0,speed:1,transition:scene[0],fit:'cover',filter:scene[1],overlay:''}});if(next.length){objectUrlsRef.current.push(...next.map(c=>c.url));changeClips(v=>[...v,...next]);setSelected(next[0].id);setStatus(next.length+' MEDIA ADDED')}else setStatus('USE IMAGE OR VIDEO FILES');e.target.value=''};
  const move=(i,d)=>changeClips(v=>{const a=[...v],j=i+d;if(j<0||j>=a.length)return a;[a[i],a[j]]=[a[j],a[i]];return a});
  const changeClips=next=>{historyRef.current=[...historyRef.current.slice(-49),clips];futureRef.current=[];setClips(typeof next==='function'?next(clips):next)};
