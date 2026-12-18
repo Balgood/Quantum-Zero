@@ -613,3 +613,166 @@ button:focus-visible,a:focus-visible,.token-row:focus-visible{outline:2px solid 
  .clankshort-app .cs-track-clip span{max-width:95px}
  .clankshort-app .cs-timeline-tools{gap:8px}
 }
+
+
+/* CLANKSHORT — pink neubrutalist direction */
+.clankshort-app{
+  --cs-acid:#ff70b7;
+  --cs-line:#09080b;
+  --neo-ink:#09080b;
+  --neo-paper:#f7edf3;
+  --neo-pink:#ff70b7;
+  --neo-soft:#f5c9df;
+  background:#171019;
+  color:var(--neo-paper);
+  font-family:Inter,ui-sans-serif,system-ui,sans-serif;
+}
+.clankshort-app .clankshort-topbar{
+  border-bottom:2px solid var(--neo-ink);
+  background:#211522;
+}
+.clankshort-app .video-head h2{
+  color:#fff4fa;
+  text-shadow:3px 3px 0 #09080b;
+}
+.clankshort-app .video-head h2 em{color:var(--neo-pink);text-shadow:3px 3px 0 #09080b}
+.clankshort-app .modal-kicker,.clankshort-app .video-preview-label,.clankshort-app .video-panel-title{
+  color:#ffd4e8;
+  font-weight:850;
+  letter-spacing:1.4px;
+}
+.clankshort-app .video-presets{
+  border-top:2px solid var(--neo-ink);
+  border-bottom:2px solid var(--neo-ink);
+}
+.clankshort-app .video-presets button{
+  color:#fff1f8;
+  font-weight:800;
+}
+.clankshort-app .video-presets button:hover{color:var(--neo-pink)}
+.clankshort-app .video-pro-tools>button,
+.clankshort-app .video-ratios button,
+.clankshort-app .video-style-options button,
+.clankshort-app .cs-timeline-tools button{
+  border:2px solid var(--neo-ink);
+  border-radius:0;
+  box-shadow:3px 3px 0 var(--neo-ink);
+  font-weight:850;
+  transition:transform .12s ease,box-shadow .12s ease,background .12s ease;
+}
+.clankshort-app .video-pro-tools>button:first-child,
+.clankshort-app .video-export{
+  background:var(--neo-pink);
+  color:var(--neo-ink);
+  border:2px solid var(--neo-ink);
+  border-radius:0;
+  box-shadow:5px 5px 0 var(--neo-ink);
+}
+.clankshort-app .video-pro-tools>button+button,
+.clankshort-app .video-ratios button,
+.clankshort-app .video-style-options button,
+.clankshort-app .cs-timeline-tools button{
+  background:#f7edf3;
+  color:var(--neo-ink);
+}
+.clankshort-app .video-pro-tools>button:hover,
+.clankshort-app .video-ratios button:hover,
+.clankshort-app .video-style-options button:hover,
+.clankshort-app .cs-timeline-tools button:hover:not(:disabled),
+.clankshort-app .video-export:hover{
+  transform:translate(2px,2px);
+  box-shadow:1px 1px 0 var(--neo-ink);
+}
+.clankshort-app .video-preview-column{
+  border:2px solid var(--neo-ink);
+  background:#241729;
+  box-shadow:7px 7px 0 var(--neo-ink);
+  padding:16px;
+}
+.clankshort-app .video-canvas{
+  border:2px solid var(--neo-ink);
+  border-radius:0;
+  box-shadow:5px 5px 0 var(--neo-ink);
+}
+.clankshort-app .video-editor{
+  border:2px solid var(--neo-ink);
+  background:#241729;
+  box-shadow:7px 7px 0 var(--neo-ink);
+  padding:18px;
+}
+.clankshort-app .video-panel-title{
+  padding-bottom:10px;
+  border-bottom:2px solid var(--neo-ink);
+}
+.clankshort-app .video-empty{
+  border:2px dashed var(--neo-pink);
+  background:#321d30;
+  color:#fff1f8;
+}
+.clankshort-app .video-scene-settings,
+.clankshort-app .video-export-settings{
+  border-top:2px solid var(--neo-ink);
+}
+.clankshort-app .video-editor input:not([type=range]),
+.clankshort-app .video-editor select,
+.clankshort-app .video-setting-grid select,
+.clankshort-app .video-export-settings select{
+  border:2px solid var(--neo-ink);
+  border-radius:0;
+  background:#f7edf3;
+  color:var(--neo-ink);
+  font-weight:700;
+  padding:8px;
+}
+.clankshort-app .video-editor input:focus,
+.clankshort-app .video-editor select:focus{
+  outline:2px solid var(--neo-pink);
+  outline-offset:2px;
+}
+.clankshort-app .video-editor input[type=range]{accent-color:var(--neo-pink)}
+.clankshort-app .cs-timeline-tools{
+  border-bottom:2px solid var(--neo-ink);
+}
+.clankshort-app .cs-track-stack{
+  border:2px solid var(--neo-ink);
+  background:#1c121f;
+  box-shadow:5px 5px 0 var(--neo-ink);
+  padding:8px 10px;
+}
+.clankshort-app .cs-track-label{
+  color:#ffe2ef;
+  font-weight:850;
+}
+.clankshort-app .cs-track-lane{
+  border-bottom:1px solid #6b4b62;
+}
+.clankshort-app .cs-track-clip,
+.clankshort-app .cs-text-lane .cs-track-clip,
+.clankshort-app .cs-audio-lane .cs-track-clip{
+  border:2px solid var(--neo-ink);
+  border-radius:0;
+  background:#ff9bc9;
+  color:var(--neo-ink);
+  box-shadow:3px 3px 0 var(--neo-ink);
+}
+.clankshort-app .cs-track-clip i,
+.clankshort-app .cs-text-lane .cs-track-clip i,
+.clankshort-app .cs-audio-lane .cs-track-clip i{color:var(--neo-ink)}
+.clankshort-app .cs-track-clip.is-active{
+  background:#fff0f7;
+  border-color:var(--neo-ink);
+  box-shadow:inset 0 -4px var(--neo-pink),3px 3px 0 var(--neo-ink);
+}
+.clankshort-app .video-status{color:#ffb8d8;font-weight:800}
+.clankshort-app .video-export{min-height:54px;font-weight:950}
+@media(max-width:900px){
+ .clankshort-app .video-preview-column,.clankshort-app .video-editor{
+   box-shadow:5px 5px 0 var(--neo-ink);
+   padding:14px;
+ }
+}
+@media(max-width:600px){
+ .clankshort-app .video-preview-column{padding:12px}
+ .clankshort-app .video-editor{padding:14px}
+ .clankshort-app .video-workspace-pro{gap:18px}
+}
