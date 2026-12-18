@@ -354,3 +354,37 @@ button:focus-visible,a:focus-visible,.token-row:focus-visible{outline:2px solid 
 @media(max-width:680px){.video-workspace-pro{grid-template-columns:1fr}.video-preview-column{width:min(100%,250px)}.video-pro-tools{gap:7px}.video-pro-tools>button{flex:1;justify-content:center;font-size:8px}.video-token-toggle{width:100%;padding:5px 0}.video-pro-tools select{width:100%;max-width:none}.video-clip{grid-template-columns:35px minmax(0,1fr) auto;gap:7px;padding:7px}.video-clip-thumb{width:35px;height:42px}.video-clip-actions{gap:2px}.video-clip-actions button{width:23px}}
 
 .video-empty-clickable{width:100%;font:inherit;cursor:pointer;appearance:none;-webkit-appearance:none;background:#111a14;transition:border-color .18s,background .18s;touch-action:manipulation}.video-empty-clickable:hover,.video-empty-clickable:focus-visible{border-color:#00d992;background:#14231a;outline:2px solid #00d99255;outline-offset:2px}.video-empty-clickable strong{color:#00d992;font:10px var(--mono);letter-spacing:1px}.video-empty-clickable span{color:#a4b1a5;font-size:11px;line-height:1.5}
+
+
+/* ClankShort editing desk: scene focus, presets and compact controls */
+.video-presets{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:16px 0 0;padding:10px 12px;border:1px solid #303d33;border-radius:7px;background:#121914}
+.video-presets>span{margin-right:auto;font:8px var(--mono);letter-spacing:1px;color:#8c9a8e}
+.video-presets button{min-height:30px;padding:0 10px;border:1px solid #354239;border-radius:5px;background:#19211b;color:#b8c5b9;font:8px var(--mono);letter-spacing:.5px}
+.video-presets button:hover{border-color:#00a978;color:#00d992}
+.video-clip{cursor:pointer;transition:border-color .16s,background .16s}
+.video-clip.selected{border-color:#00a978;background:#14231a;box-shadow:inset 2px 0 #00d992}
+.video-clip-thumb{position:relative}
+.video-clip-thumb small{position:absolute;right:3px;bottom:3px;font:7px var(--mono);color:#d8e7d9}
+.video-scene-settings{display:grid;gap:12px;padding:12px;border:1px solid #35473a;border-radius:7px;background:#121a14}
+.video-setting-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.video-setting-grid>label{display:grid;gap:7px;color:#9ba89d;font:8px var(--mono);letter-spacing:1px}
+.video-setting-grid select,.video-export-settings select{width:100%;min-height:36px;padding:0 9px;border:1px solid #354239;border-radius:5px;background:#151d17;color:#eaf0e9;font:9px var(--mono)}
+.video-scene-settings .video-field input{width:100%;min-height:37px;padding:8px 10px;border:1px solid #354239;border-radius:5px;background:#151d17;color:#edf3eb;font:11px Arial;letter-spacing:0}
+.video-export-settings{display:grid;gap:10px;margin-top:12px;padding:11px;border:1px solid #303d33;border-radius:7px;background:#131a15}
+.video-export-settings>label:first-child{display:grid;gap:7px;color:#9ba89d;font:8px var(--mono);letter-spacing:1px}
+.video-check{display:flex;align-items:center;gap:8px;color:#aebcaf;font:8px var(--mono);letter-spacing:.6px}
+.video-check input{accent-color:#00d992}
+.video-style-options{grid-template-columns:repeat(3,minmax(0,1fr))}
+.video-style-options button{padding:0 5px;font-size:8px}
+.video-export{display:flex;align-items:center;justify-content:center;gap:9px;cursor:pointer;transition:filter .16s,transform .16s}
+.video-export:hover:not(:disabled){filter:brightness(1.08);transform:translateY(-1px)}
+.video-export:disabled{opacity:.45;cursor:not-allowed}
+@media(max-width:680px){
+ .video-presets{gap:6px;padding:9px}
+ .video-presets>span{width:100%;margin:0 0 2px}
+ .video-presets button{flex:1;padding:0 6px;font-size:7px}
+ .video-setting-grid{gap:7px}
+ .video-style-options{grid-template-columns:1fr}
+ .video-style-options button{min-height:34px}
+ .video-export-settings{padding:9px}
+}
