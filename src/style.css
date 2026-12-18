@@ -1379,3 +1379,12 @@ button:focus-visible,a:focus-visible,.token-row:focus-visible{outline:2px solid 
  .clankshort-app .cs-track-clip{min-height:36px}
  .clankshort-app .cs-trim-handle{width:12px;opacity:.9}
 }
+
+
+/* A visible playhead stays aligned with clip boundaries while the track scrolls. */
+.clankshort-app .cs-track-lane{position:relative}
+.clankshort-app .cs-track-playhead{position:absolute;z-index:5;top:-1px;bottom:-1px;width:2px;background:#ff8fc4;box-shadow:0 0 8px #ff70b799;pointer-events:none}
+.clankshort-app .cs-track-playhead:before{content:"";position:absolute;top:0;left:-4px;width:10px;height:7px;border-radius:2px 2px 0 0;background:#ff8fc4}
+.clankshort-app .cs-track-clip[draggable="true"]{cursor:grab}
+.clankshort-app .cs-track-clip[draggable="true"]:active{cursor:grabbing}
+@media(max-width:700px){.clankshort-app .cs-track-playhead{width:2px}}
