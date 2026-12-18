@@ -393,3 +393,6 @@ button:focus-visible,a:focus-visible,.token-row:focus-visible{outline:2px solid 
 .video-music-volume span{color:#00d992}
 .video-music-volume input{grid-column:1/-1;width:100%;accent-color:#00d992}
 @media(max-width:680px){.video-music-volume{gap:9px}}
+
+.video-trim-head{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#9ba89d;font:8px var(--mono);letter-spacing:1px}.video-trim-head b{color:#00d992;font-size:9px;letter-spacing:0}.video-scene-settings input[type=range]{width:100%;accent-color:#00d992}.video-scene-settings .video-field{margin-top:2px}
+@media(max-width:680px){.video-trim-head{font-size:7px}.video-trim-head b{font-size:8px}}
