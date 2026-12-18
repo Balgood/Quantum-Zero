@@ -1,4 +1,4 @@
-package com.clankwidget.app
+package com.clankshort.app
 
 import android.os.Bundle
 import android.widget.Button
@@ -23,12 +23,12 @@ class MainActivity : ComponentActivity() {
                 val json = contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
                     ?: error("File could not be opened")
                 val config = JSONObject(json)
-                require(config.optString("schema") == "clankwidget.widget-config.v1") {
-                    "This is not a ClankWidget configuration file"
+                require(config.optString("schema") == "clankshort.widget-config.v1") {
+                    "This is not a ClankShort configuration file"
                 }
                 ClankData.saveConfig(this, config)
                 status.text = "Settings imported. Updating market data…"
-                ClankWidgetWorker.enqueueNow(this)
+                ClankShortWorker.enqueueNow(this)
             } catch (e: Exception) {
                 status.text = "Import failed: ${e.message ?: "Unknown error"}"
             }
@@ -44,7 +44,7 @@ class MainActivity : ComponentActivity() {
             setBackgroundColor(android.graphics.Color.rgb(16, 19, 18))
         }
         val title = TextView(this).apply {
-            text = "CLANKWIDGET"
+            text = "CLANKSHORT"
             textSize = 25f
             setTextColor(android.graphics.Color.rgb(0, 217, 146))
         }
@@ -65,7 +65,7 @@ class MainActivity : ComponentActivity() {
                 status.text = "Button tap detected · requesting market refresh…"
                 Toast.makeText(this@MainActivity, "Refresh button detected", Toast.LENGTH_SHORT).show()
                 try {
-                    ClankWidgetWorker.enqueueNow(this@MainActivity)
+                    ClankShortWorker.enqueueNow(this@MainActivity)
                 } catch (e: Exception) {
                     status.text = "Could not queue refresh: ${e.message ?: e.javaClass.simpleName}"
                     Toast.makeText(this@MainActivity, "Refresh could not be queued", Toast.LENGTH_LONG).show()
@@ -79,7 +79,7 @@ class MainActivity : ComponentActivity() {
             setPadding(0, 16, 0, 8)
         }
         val help = TextView(this).apply {
-            text = "To add the widget: long-press an empty area on your Android home screen, open Widgets, find ClankWidget, and drag it onto the screen. Android controls background refresh frequency; use the refresh action for an immediate update."
+            text = "To add the widget: long-press an empty area on your Android home screen, open Widgets, find ClankShort, and drag it onto the screen. Android controls background refresh frequency; use the refresh action for an immediate update."
             textSize = 13f
             setTextColor(android.graphics.Color.LTGRAY)
             setPadding(0, 20, 0, 0)
@@ -96,7 +96,7 @@ class MainActivity : ComponentActivity() {
 
     private fun observeRefresh() {
         WorkManager.getInstance(this)
-            .getWorkInfosForUniqueWorkLiveData("clankwidget-manual-refresh")
+            .getWorkInfosForUniqueWorkLiveData("clankshort-manual-refresh")
             .observe(this) { workInfos ->
                 val work = workInfos.firstOrNull() ?: return@observe
                 when (work.state) {
@@ -120,12 +120,12 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun scheduleRefresh() {
-        val request = PeriodicWorkRequestBuilder<ClankWidgetWorker>(30, TimeUnit.MINUTES).build()
+        val request = PeriodicWorkRequestBuilder<ClankShortWorker>(30, TimeUnit.MINUTES).build()
         WorkManager.getInstance(this).enqueueUniquePeriodicWork(
-            "clankwidget-market-refresh",
+            "clankshort-market-refresh",
             ExistingPeriodicWorkPolicy.UPDATE,
             request
         )
-        ClankWidgetWorker.enqueueNow(this)
+        ClankShortWorker.enqueueNow(this)
     }
 }
