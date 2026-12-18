@@ -1,4 +1,4 @@
-# ClankWidget
+# ClankShort
 
 Clanker ecosystem market desk and native widget companion.
 
@@ -15,7 +15,7 @@ The native Android project lives in `android/` and uses Kotlin, Jetpack Glance a
 - Resizable home-screen widget with compact and wide layouts
 - Shows the current trending token, price, 24-hour change and volume
 - Lime, blue and amber accent settings
-- Imports the `clankwidget-config.json` file exported by Widget Studio
+- Imports the `clankshort-config.json` file exported by Widget Studio
 - Manual refresh plus a 30-minute periodic refresh request (Android may defer background work to protect battery)
 
 ### Build the APK
@@ -27,12 +27,12 @@ gradle :app:assembleDebug
 
 The debug APK is written to `android/app/build/outputs/apk/debug/app-debug.apk`.
 
-GitHub Actions also builds the debug APK when files in `android/` change. Download it from the workflow run's Artifacts section as `clankwidget-android-debug`.
+GitHub Actions also builds the debug APK when files in `android/` change. Download it from the workflow run's Artifacts section as `clankshort-android-debug`.
 
 ### Install and add the widget
 1. Install the debug APK on your Android phone.
-2. Open ClankWidget once and optionally import your exported JSON configuration.
-3. Long-press an empty area of the home screen, open Widgets, find ClankWidget, then drag it onto the home screen.
+2. Open ClankShort once and optionally import your exported JSON configuration.
+3. Long-press an empty area of the home screen, open Widgets, find ClankShort, then drag it onto the home screen.
 4. Use the refresh action on the widget when you want to request an immediate update.
 
 The app does not request wallet access, signatures or transactions. It reads public token data only.
